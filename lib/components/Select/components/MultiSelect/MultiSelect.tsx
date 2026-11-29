@@ -45,7 +45,8 @@ export interface MultiSelectProps<TOption extends AnySelectOption = AnySelectOpt
   defaultValue?: SelectValue[];
   /** Caps how many options can be selected; picking past it drops the selected option rendered highest in the list */
   maxSelected?: number;
-  /** Shows the Clear action in the popover footer; defaults to true */
+  /** Shows the Clear action in the popover footer; defaults to true. A select that cannot be cleared never empties:
+   * unticking its last option leaves it ticked */
   clearable?: boolean;
   maxDisplayedItems?: number;
   searchable?: boolean;
@@ -109,6 +110,7 @@ export const MultiSelect = forwardRef(
       defaultValue,
       remoteSearch: !!asyncState,
       maxSelected,
+      keepOne: !clearable,
     });
 
     // Notifies parent (Select.tsx) of open state changes to gate async queries; clears async search on close
