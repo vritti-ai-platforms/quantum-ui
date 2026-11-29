@@ -95,6 +95,7 @@ export function ComponentPickerMenuPlugin({
     minLength: 0,
   });
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: baseOptions arrives as a new inline array every render, so depending on it (or dynamicOptionsFn) would hand the typeahead new options each render and reset its highlighted item; the options follow the query only
   const options = useMemo(() => {
     if (!queryString) {
       return baseOptions;
@@ -123,7 +124,7 @@ export function ComponentPickerMenuPlugin({
         closeMenu();
       });
     },
-    [editor],
+    [editor, showModal],
   );
 
   return (

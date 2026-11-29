@@ -91,6 +91,7 @@ function FloatingTextFormat({
     }
   }
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the listeners read only the ref, so the first render's copies behave like any later ones; listing them (new functions each render) would re-attach the document listeners on every render
   useEffect(() => {
     if (popupCharStylesEditorRef?.current) {
       document.addEventListener('mousemove', mouseMoveListener);

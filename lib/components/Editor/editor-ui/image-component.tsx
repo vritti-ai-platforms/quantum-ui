@@ -238,6 +238,7 @@ export default function ImageComponent({
     [editor],
   );
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the selection and resize state are listed so the image's command listeners re-register (moving to the end of their priority) whenever that state changes, as Lexical's image node does; dropping them changes when the listeners re-register
   useEffect(() => {
     let isMounted = true;
     const rootElement = editor.getRootElement();

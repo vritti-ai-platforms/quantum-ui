@@ -159,6 +159,7 @@ function FloatingLinkEditor({
     });
   }, [editor, $updateLinkEditor]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: isLink is a trigger — while editing a link, the editor re-asserts itself if isLink is turned off; setIsLink is the parent's state setter and never changes
   useEffect(() => {
     if (isLinkEditMode && inputRef.current) {
       inputRef.current.focus();

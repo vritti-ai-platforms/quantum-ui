@@ -17,6 +17,7 @@ export function ToolbarPlugin({ children }: { children: (props: { blockType: str
 
   const $updateToolbar = () => {};
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: registers once on the root editor (activeEditor's first value) and is what sets activeEditor; nested editors' selection changes reach it there, so it must not follow activeEditor
   useEffect(() => {
     return activeEditor.registerCommand(
       SELECTION_CHANGE_COMMAND,

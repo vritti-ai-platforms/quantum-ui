@@ -1,13 +1,9 @@
-import type { Ref } from 'react';
-import { Select, type SelectProps } from '../../components/Select/Select';
+import { Select } from '../../components/Select/Select';
 import type { NoSelectFields } from '../../components/Select/types';
-import type { DistributiveOmit } from '../../types/utility';
+import type { StaticSelectorProps } from '../types';
 import { LOCALES } from './locales';
 
-export type LocaleSelectorProps<TClearable extends boolean = false> = DistributiveOmit<
-  SelectProps<NoSelectFields, never, string, TClearable>,
-  'optionsEndpoint'
-> & { ref?: Ref<HTMLButtonElement> };
+export type LocaleSelectorProps<TClearable extends boolean = false> = StaticSelectorProps<TClearable>;
 
 // Pre-configured Select for locale selection with local searchable options
 export function LocaleSelector<TClearable extends boolean = false>(props: LocaleSelectorProps<TClearable>) {
@@ -16,8 +12,8 @@ export function LocaleSelector<TClearable extends boolean = false>(props: Locale
       label="Language"
       placeholder="Select language"
       searchable
-      options={LOCALES}
       {...props}
+      options={LOCALES}
     />
   );
 }

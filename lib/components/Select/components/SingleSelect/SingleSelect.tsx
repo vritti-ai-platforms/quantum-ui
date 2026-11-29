@@ -19,7 +19,7 @@ import { withDisabledTip } from '../../../../utils/disabledTip';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../../../Field';
 import { lockedTip, PermissionLockIcon, usePermission } from '../../../PermissionGate';
 import { useSingleSelect } from '../../hooks/useSingleSelect';
-import type { AnySelectOption, AsyncSelectState, SelectGroup, SelectValue } from '../../types';
+import type { AnySelectOption, AsyncSelectState, ClearedOption, SelectGroup, SelectValue } from '../../types';
 
 export interface SingleSelectAnchorProps<TOption extends AnySelectOption = AnySelectOption> {
   selectedOption: TOption | undefined;
@@ -68,13 +68,13 @@ interface SingleSelectBaseProps<TOption extends AnySelectOption = AnySelectOptio
   permission?: string;
 }
 
-// A single select only empties through its clear control, so `onOptionSelect` receives `null` only when it is clearable
-export type SingleSelectClearableProps<TOption extends AnySelectOption = AnySelectOption> =
-  | { clearable: true; onOptionSelect?: (option: TOption | null) => void }
-  | { clearable?: false; onOptionSelect?: (option: TOption) => void };
-
-export type SingleSelectProps<TOption extends AnySelectOption = AnySelectOption> = SingleSelectBaseProps<TOption> &
-  SingleSelectClearableProps<TOption>;
+export type SingleSelectProps<
+  TOption extends AnySelectOption = AnySelectOption,
+  TClearable extends boolean = false,
+> = SingleSelectBaseProps<TOption> & {
+  clearable?: TClearable;
+  onOptionSelect?: (option: ClearedOption<TOption, TClearable>) => void;
+};
 
 // Single-value form field wrapper built on Popover primitives
 export const SingleSelect = forwardRef(
@@ -110,7 +110,7 @@ export const SingleSelect = forwardRef(
       onOpenChange,
       disabledTip,
       permission,
-    }: SingleSelectProps<TOption>,
+    }: SingleSelectProps<TOption, boolean>,
     ref: React.ForwardedRef<HTMLButtonElement>,
   ) => {
     const gate = usePermission(permission);
@@ -123,8 +123,7 @@ export const SingleSelect = forwardRef(
       groups,
       value: controlledValue,
       onChange,
-      // null is only sent by the clear control, which a select that is not clearable never renders
-      onOptionSelect: onOptionSelect as ((option: TOption | null) => void) | undefined,
+      onOptionSelect,
       defaultValue,
       remoteSearch: !!asyncState,
     });
@@ -329,8 +328,8 @@ export const SingleSelect = forwardRef(
       </Field>
     );
   },
-) as (<TOption extends AnySelectOption = AnySelectOption>(
-  props: SingleSelectProps<TOption> & React.RefAttributes<HTMLButtonElement>,
+) as (<TOption extends AnySelectOption = AnySelectOption, TClearable extends boolean = false>(
+  props: SingleSelectProps<TOption, TClearable> & React.RefAttributes<HTMLButtonElement>,
 ) => React.ReactElement | null) & { displayName?: string };
 
 SingleSelect.displayName = 'SingleSelect';

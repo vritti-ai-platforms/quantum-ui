@@ -491,9 +491,11 @@ select:-webkit-autofill,
 select:-webkit-autofill:hover,
 select:-webkit-autofill:focus,
 select:-webkit-autofill:active {
+  /* biome-ignore-start lint/complexity/noImportantStyles: the browser's autofill colours win over normal declarations, so only !important replaces them with the theme's input and foreground colours */
   -webkit-box-shadow: 0 0 0 1000px var(--input) inset !important;
   -webkit-text-fill-color: var(--foreground) !important;
   caret-color: var(--foreground) !important;
+  /* biome-ignore-end lint/complexity/noImportantStyles: autofill overrides end here */
   transition: background-color 5000s ease-in-out 0s;
 }
 

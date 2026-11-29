@@ -403,7 +403,9 @@ export function useDataTable<TData>({
   // Every row seen on any page, by id, so a row ticked on another page can still be read (exported) from here
   const seenRows = useRef(new Map<string, TData>());
   const tickedRows = useMemo(() => {
-    data.forEach((row, index) => seenRows.current.set(resolveRowId(row, index), row));
+    data.forEach((row, index) => {
+      seenRows.current.set(resolveRowId(row, index), row);
+    });
     return tickedIds.flatMap((id) => seenRows.current.get(id) ?? []);
   }, [data, resolveRowId, tickedIds]);
   const selection = useMemo<DataTableSelection<TData>>(

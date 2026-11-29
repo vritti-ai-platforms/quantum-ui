@@ -1,21 +1,22 @@
-import { forwardRef } from 'react';
-import { SelectFilter, type SelectFilterProps } from '../../components/Select/SelectFilter';
-import type { DistributiveOmit } from '../../types/utility';
+import { SelectFilter } from '../../components/Select/SelectFilter';
+import type { NoSelectFields } from '../../components/Select/types';
+import type { StaticFilterProps } from '../types';
 import { TIMEZONES } from './timezones';
 
-export type TimezoneFilterProps = DistributiveOmit<SelectFilterProps, 'options' | 'name'> & { name?: string };
+export type TimezoneFilterProps<TClearable extends boolean = true> = StaticFilterProps<TClearable>;
 
 // Pre-configured SelectFilter for timezone filtering with runtime-supported IANA options
-export const TimezoneFilter = Object.assign(
-  forwardRef<HTMLButtonElement, TimezoneFilterProps>((props, ref) => (
-    <SelectFilter
-      ref={ref}
+export function TimezoneFilter<TClearable extends boolean = true>(props: TimezoneFilterProps<TClearable>) {
+  return (
+    <SelectFilter<NoSelectFields, never, string, TClearable>
       name="timezone"
       label="Timezone"
       placeholder="Select timezone"
-      options={TIMEZONES}
       {...props}
+      options={TIMEZONES}
     />
-  )),
-  { displayName: 'TimezoneFilter', defaultLabel: 'Timezone', defaultName: 'timezone' },
-);
+  );
+}
+TimezoneFilter.displayName = 'TimezoneFilter';
+TimezoneFilter.defaultLabel = 'Timezone';
+TimezoneFilter.defaultName = 'timezone';

@@ -102,6 +102,7 @@ export function useSelect({
 
   // While closed, track the bound value so a programmatic change (autofill / async reset) resolves its display
   // label. Keyed on the serialized (stable) value — NOT the array identity — to avoid a render loop.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: serializedValues is the trigger — the effect re-reads the selection when its serialized value changes, not on each new array identity, which would loop renders
   useEffect(() => {
     if (!open) setResolveValues(selectedValuesRef.current);
   }, [serializedValues, open]);

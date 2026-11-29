@@ -1,14 +1,22 @@
-import { forwardRef } from 'react';
-import { SelectFilter, type SelectFilterProps } from '../../components/Select/SelectFilter';
-import type { DistributiveOmit } from '../../types/utility';
+import { SelectFilter } from '../../components/Select/SelectFilter';
+import type { NoSelectFields } from '../../components/Select/types';
+import type { StaticFilterProps } from '../types';
 import { LOCALES } from './locales';
 
-export type LocaleFilterProps = DistributiveOmit<SelectFilterProps, 'options' | 'name'> & { name?: string };
+export type LocaleFilterProps<TClearable extends boolean = true> = StaticFilterProps<TClearable>;
 
 // Pre-configured SelectFilter for locale filtering with static local options
-export const LocaleFilter = Object.assign(
-  forwardRef<HTMLButtonElement, LocaleFilterProps>((props, ref) => (
-    <SelectFilter ref={ref} name="locale" label="Language" placeholder="Select language" options={LOCALES} {...props} />
-  )),
-  { displayName: 'LocaleFilter', defaultLabel: 'Language', defaultName: 'locale' },
-);
+export function LocaleFilter<TClearable extends boolean = true>(props: LocaleFilterProps<TClearable>) {
+  return (
+    <SelectFilter<NoSelectFields, never, string, TClearable>
+      name="locale"
+      label="Language"
+      placeholder="Select language"
+      {...props}
+      options={LOCALES}
+    />
+  );
+}
+LocaleFilter.displayName = 'LocaleFilter';
+LocaleFilter.defaultLabel = 'Language';
+LocaleFilter.defaultName = 'locale';

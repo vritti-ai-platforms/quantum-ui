@@ -10,6 +10,7 @@ export function useUpdateToolbarHandler(callback: (selection: BaseSelection) => 
   const [editor] = useLexicalComposerContext();
   const { activeEditor } = useToolbarContext();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-registers on the editor or a new callback, not on an activeEditor switch — following activeEditor would move the listener onto a nested editor and change which selection changes reach the toolbar
   useEffect(() => {
     return activeEditor.registerCommand(
       SELECTION_CHANGE_COMMAND,
@@ -22,7 +23,6 @@ export function useUpdateToolbarHandler(callback: (selection: BaseSelection) => 
       },
       COMMAND_PRIORITY_CRITICAL,
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, callback]);
 
   useEffect(() => {

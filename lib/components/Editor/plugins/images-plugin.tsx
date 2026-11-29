@@ -161,6 +161,7 @@ export function InsertImageDialog({
 }): JSX.Element {
   const hasModifier = useRef(false);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: activeEditor is a reset trigger — the modifier flag restarts and the keydown listener re-attaches when the dialog inserts into another editor
   useEffect(() => {
     hasModifier.current = false;
     const handler = (e: KeyboardEvent) => {
@@ -200,6 +201,7 @@ export function InsertImageDialog({
 export function ImagesPlugin({ captionsEnabled }: { captionsEnabled?: boolean }): JSX.Element | null {
   const [editor] = useLexicalComposerContext();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: toggling captionsEnabled re-registers the image commands, as Lexical's playground plugin does; dropping it changes when they re-register
   useEffect(() => {
     if (!editor.hasNodes([ImageNode])) {
       throw new Error('ImagesPlugin: ImageNode not registered on editor');

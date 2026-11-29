@@ -7,6 +7,8 @@ import {
   type FieldPath,
   type FieldValues,
   FormProvider,
+  type PathValue,
+  type SubmitHandler,
   type UseFormReturn,
 } from 'react-hook-form';
 import type { Country } from 'react-phone-number-input';
@@ -28,10 +30,20 @@ import type { FieldGateProps } from './fieldPermissions';
 // Re-export Controller for explicit usage
 export { Controller } from 'react-hook-form';
 
+// The props processChildren reads off a child; the rest pass through to the clone untouched
+interface FormChildProps {
+  name?: unknown;
+  permission?: string;
+  'data-cancel'?: unknown;
+  type?: unknown;
+  children?: React.ReactNode;
+  [prop: string]: unknown;
+}
+
 // Recursively process children to wrap form fields with Controller and inject loading state into submit buttons
 function processChildren<
   TFieldValues extends FieldValues = FieldValues,
-  _TContext = any,
+  _TContext = unknown,
   TTransformedValues extends FieldValues | undefined = TFieldValues,
 >(
   children: React.ReactNode,
@@ -41,13 +53,14 @@ function processChildren<
   onCancel?: () => void,
   reset?: UseFormReturn<TFieldValues, _TContext, TTransformedValues>['reset'],
 ): React.ReactNode {
-  return Children.map(children, (child) => {
+  return Children.map(children, (node) => {
     // Handle non-element children (strings, numbers, null, etc.)
-    if (!isValidElement(child)) {
-      return child;
+    if (!isValidElement(node)) {
+      return node;
     }
 
-    const childProps = child.props as any;
+    const child = node as React.ReactElement<FormChildProps>;
+    const childProps = child.props;
     const isFragment = child.type === Fragment;
 
     // Handle form fields with name prop (but not Fragments)
@@ -104,7 +117,10 @@ function processChildren<
                         ? {
                             ...field,
                             onCountryChange: (country: Country | undefined) => {
-                              setValue(`${name}Country` as FieldPath<TFieldValues>, country as any);
+                              setValue(
+                                `${name}Country` as FieldPath<TFieldValues>,
+                                country as PathValue<TFieldValues, FieldPath<TFieldValues>>,
+                              );
                             },
                           }
                         : field;
@@ -137,7 +153,8 @@ function processChildren<
     // Handle submit buttons - inject loading state via isLoading prop
     if (childProps.type === 'submit') {
       const isButtonElement =
-        child.type === Button || (typeof child.type === 'function' && (child.type as any).displayName === 'Button');
+        child.type === Button ||
+        (typeof child.type === 'function' && (child.type as { displayName?: string }).displayName === 'Button');
 
       if (isButtonElement) {
         return cloneElement(child, {
@@ -167,10 +184,12 @@ function processChildren<
 
 export interface FormProps<
   TFieldValues extends FieldValues = FieldValues,
+  // biome-ignore lint/suspicious/noExplicitAny: mirrors react-hook-form's own `TContext = any` default, so a form whose resolver takes a typed context still fits an unparameterised FormProps
   TContext = any,
   TTransformedValues extends FieldValues | undefined = TFieldValues,
   TMutationData = unknown,
   TMutationError = Error,
+  // biome-ignore lint/suspicious/noExplicitAny: a form without a mutation has no variables type to infer, and any mutation's variables must still fit an unparameterised FormProps (its mutate takes them contravariantly)
   TMutationVariables = any,
 > extends Omit<React.FormHTMLAttributes<HTMLFormElement>, 'onSubmit'> {
   form: UseFormReturn<TFieldValues, TContext, TTransformedValues>;
@@ -201,10 +220,12 @@ export interface FormProps<
 // Smart Form component that automatically wraps children with Controller
 export function Form<
   TFieldValues extends FieldValues = FieldValues,
+  // biome-ignore lint/suspicious/noExplicitAny: mirrors react-hook-form's own `TContext = any` default, so a form whose resolver takes a typed context still fits an unparameterised FormProps
   TContext = any,
   TTransformedValues extends FieldValues | undefined = TFieldValues,
   TMutationData = unknown,
   TMutationError = Error,
+  // biome-ignore lint/suspicious/noExplicitAny: a form without a mutation has no variables type to infer, and any mutation's variables must still fit an unparameterised FormProps (its mutate takes them contravariantly)
   TMutationVariables = any,
 >({
   form,
@@ -239,14 +260,14 @@ export function Form<
           // mutateAsync will trigger the mutation's onSuccess/onError callbacks
           await mutation.mutateAsync(variables as TMutationVariables);
         } else if (onSubmit) {
-          await onSubmit(data as any);
+          await onSubmit(data as TTransformedValues);
         }
 
         // Reset form after successful submission (default: true)
         if (resetOnSuccess !== false) form.reset();
       } catch (error) {
         // Map API errors to form fields — mapApiErrorsToForm extracts the axios error structure internally
-        mapApiErrorsToForm(error, form as any, {
+        mapApiErrorsToForm(error, form as unknown as UseFormReturn<TFieldValues>, {
           fieldMapping,
         });
         // Log error for debugging
@@ -259,7 +280,7 @@ export function Form<
     [onSubmit, mutation, transformSubmit, fieldMapping, form, resetOnSuccess],
   );
 
-  const handleSubmit = form.handleSubmit(wrappedOnSubmit as any);
+  const handleSubmit = form.handleSubmit(wrappedOnSubmit as SubmitHandler<TTransformedValues>);
 
   // Process children recursively to automatically wrap with Controller
   const processedChildren = processChildren(children, form.control, isSubmitting, form.setValue, onCancel, form.reset);

@@ -85,7 +85,11 @@ export interface AnySelectFieldKeys {
   descriptionKey?: string;
   additionalKeys?: string;
   groupIdKey?: string;
+  orderByKey?: string;
+  orderDirection?: SelectOrderDirection;
 }
+
+export type SelectOrderDirection = 'asc' | 'desc';
 
 // Which sources fill an option: value, label, description and group name one of TSource, and additionalKeys fields of
 // TFields (checked by KnownAdditionalKeys)
@@ -93,13 +97,22 @@ export interface SelectFieldKeys<
   TFields extends object = NoSelectFields,
   TKeys extends string = never,
   TSource extends string = string,
+  TSort extends string = never,
 > {
   valueKey?: TSource;
   labelKey?: TSource;
   descriptionKey?: TSource;
   additionalKeys?: TKeys & KnownAdditionalKeys<TFields, TKeys>;
   groupIdKey?: TSource;
+  orderByKey?: TSort;
+  orderDirection?: SelectOrderDirection;
 }
+
+type SelectSortKey = 'orderByKey' | 'orderDirection';
+
+export type SelectSortFieldKeys<TSort extends string = never> = {
+  [K in Exclude<keyof AnySelectFieldKeys, SelectSortKey>]?: never;
+} & Pick<SelectFieldKeys<NoSelectFields, never, string, TSort>, SelectSortKey>;
 
 export type NoAdditionalKeys = '';
 
@@ -107,3 +120,9 @@ export type NoAdditionalKeys = '';
 export type SelectorKeys<TKeys extends string, TDefaultKeys extends string> = [TKeys] extends [never]
   ? TDefaultKeys
   : TKeys;
+
+// The option a single select hands onOptionSelect: null only reaches it through the clear control, so a select that is
+// never clearable (`clearable` false) always hands an option, and one whose `clearable` is true or computed may hand null
+export type ClearedOption<TOption, TClearable extends boolean> = [TClearable] extends [false]
+  ? TOption
+  : TOption | null;

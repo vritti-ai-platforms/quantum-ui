@@ -26,6 +26,7 @@ export const LineChartSkeleton = ({ lines, className }: LineChartSkeletonProps) 
   const ghosts = GHOST_LINES.slice(0, Math.min(Math.max(lines, 1), GHOST_LINES.length));
 
   return (
+    // biome-ignore lint/a11y/useSemanticElements: <output> is a form-associated element — a form reset inside an enclosing <form> would replace the skeleton's SVG with its text; role="status" gives the same live region on a plain div
     <div
       role="status"
       aria-busy

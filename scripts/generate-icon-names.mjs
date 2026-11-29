@@ -24,7 +24,7 @@ const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Lucide — kebab names are the keys of dynamicIconImports. We keep only the names the STATIC
-// `icons` map can render, because IconSelect renders glyphs via `icons[PascalName]` (not the
+// `icons` map can render, because IconSelector renders glyphs via `icons[PascalName]` (not the
 // per-icon dynamic import). Resolve via the package root so we don't hard-code a node_modules path.
 const toPascalCase = (kebab) =>
   kebab

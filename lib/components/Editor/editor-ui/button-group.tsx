@@ -27,6 +27,7 @@ function ButtonGroup({
   ...props
 }: React.ComponentProps<'div'> & VariantProps<typeof buttonGroupVariants>) {
   return (
+    // biome-ignore lint/a11y/useSemanticElements: a <fieldset> brings UA styles (groove border, padding, margin, min-inline-size: min-content) that quantum-ui ships no reset for, and disables every child when disabled; role="group" keeps the layout identical
     <div
       role="group"
       data-slot="button-group"

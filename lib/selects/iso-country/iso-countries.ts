@@ -1,3 +1,5 @@
+import type { SelectOption } from '../../components/Select/types';
+
 // Static ISO 3166-1 alpha-2 country list, baked into the frontend (no backend endpoint).
 
 export interface ISOCountry {
@@ -262,3 +264,9 @@ export const ISO_COUNTRIES: ISOCountry[] = [
 export function countryFlag(code: string): string {
   return String.fromCodePoint(...[...code.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
 }
+
+// The flag is part of each label so the trigger, the rows and the search all carry it without a custom row or transform
+export const ISO_COUNTRY_OPTIONS: SelectOption[] = ISO_COUNTRIES.map(({ code, name }) => ({
+  value: code,
+  label: `${countryFlag(code)} ${name}`,
+}));

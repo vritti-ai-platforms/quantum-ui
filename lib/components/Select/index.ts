@@ -12,12 +12,11 @@ export type { SingleSelectFilterProps } from './components/SingleSelect/SingleSe
 export { SingleSelectFilter } from './components/SingleSelect/SingleSelectFilter';
 export type { UseSelectProps, UseSelectReturn } from './hooks/useSelect';
 export { useSelect } from './hooks/useSelect';
-export type { ClearableSelectProps, ClearedOption, SelectProps } from './Select';
-export { ClearableSelect, Select } from './Select';
+export type { SelectProps } from './Select';
+export { Select } from './Select';
 export type { SelectFilterProps } from './SelectFilter';
 export { SelectFilter } from './SelectFilter';
 export type {
-  ClearableSelectorProps,
   SelectorDefaults,
   SelectorFilterComponent,
   SelectorFilterProps,
@@ -31,6 +30,7 @@ export type {
   AnySelectFieldKeys,
   AnySelectOption,
   AsyncSelectState,
+  ClearedOption,
   FilterOperator,
   FilterResult,
   KnownAdditionalKeys,
@@ -41,7 +41,9 @@ export type {
   SelectGroup,
   SelectOption,
   SelectOptionsResponse,
+  SelectOrderDirection,
   SelectorKeys,
+  SelectSortFieldKeys,
   SelectValue,
 } from './types';
 

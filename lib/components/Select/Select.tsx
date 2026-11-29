@@ -8,14 +8,21 @@ import { usePermission } from '../PermissionGate';
 import { MultiSelect, type MultiSelectProps } from './components/MultiSelect/MultiSelect';
 import { SingleSelect, type SingleSelectProps } from './components/SingleSelect/SingleSelect';
 import { useSelect } from './hooks/useSelect';
-import type { AnySelectOption, AsyncSelectState, NoSelectFields, SelectedOption, SelectFieldKeys } from './types';
+import type {
+  AnySelectOption,
+  AsyncSelectState,
+  ClearedOption,
+  NoSelectFields,
+  SelectedOption,
+  SelectFieldKeys,
+} from './types';
 
-interface SelectBaseProps<TFields extends object, TKeys extends string, TSource extends string> {
+interface SelectBaseProps<TFields extends object, TKeys extends string, TSource extends string, TSort extends string> {
   optionsEndpoint?: string;
   searchDebounceMs?: number;
   limit?: number;
   // The response fields that fill an option; additionalKeys types the picked option's additionals
-  fieldKeys?: SelectFieldKeys<TFields, TKeys, TSource>;
+  fieldKeys?: SelectFieldKeys<TFields, TKeys, TSource, NoInfer<TSort>>;
   params?: Record<string, string | number | boolean>;
   // The state of the filters in `header`, for a page that reads or sets them (a useContextState instance); without it
   // the select holds them itself. Either way each header filter's value goes out as a request param under the filter's
@@ -48,21 +55,20 @@ function withContextParams(
   return entries.length > 0 ? { ...params, ...Object.fromEntries(entries) } : params;
 }
 
-type SelectCommonProps<TFields extends object, TKeys extends string, TSource extends string> = Omit<
+type SelectCommonProps<
+  TFields extends object,
+  TKeys extends string,
+  TSource extends string,
+  TSort extends string,
+> = Omit<
   SingleSelectProps<SelectedOption<TFields, TKeys>> & MultiSelectProps<SelectedOption<TFields, TKeys>>,
   'value' | 'onChange' | 'clearable' | 'onOptionSelect'
 > &
-  SelectBaseProps<TFields, TKeys, TSource> & {
+  SelectBaseProps<TFields, TKeys, TSource, TSort> & {
     multiple?: boolean;
     value?: SingleSelectProps['value'] | MultiSelectProps['value'];
     onChange?: SingleSelectProps['onChange'] | MultiSelectProps['onChange'];
   };
-
-// The option a single select hands onOptionSelect: null only reaches it through the clear control, so a select that is
-// never clearable (`clearable` false) always hands an option, and one whose `clearable` is true or computed may hand null
-export type ClearedOption<TOption, TClearable extends boolean> = [TClearable] extends [false]
-  ? TOption
-  : TOption | null;
 
 type SelectClearableProps<TOption, TClearable extends boolean> = {
   clearable?: TClearable;
@@ -77,19 +83,14 @@ export type SelectProps<
   TKeys extends string = never,
   TSource extends string = string,
   TClearable extends boolean = false,
-> = SelectCommonProps<TFields, TKeys, TSource> & SelectClearableProps<SelectedOption<TFields, TKeys>, TClearable>;
+  TSort extends string = never,
+> = SelectCommonProps<TFields, TKeys, TSource, TSort> &
+  SelectClearableProps<SelectedOption<TFields, TKeys>, TClearable>;
 
-// The props of a wrapper that makes its select clearable unless it is passed `clearable={false}`: left out, `clearable`
-// means true, so `onOptionSelect` may receive `null`
-export type ClearableSelectProps<
-  TFields extends object = NoSelectFields,
-  TKeys extends string = never,
-  TSource extends string = string,
-  TClearable extends boolean = true,
-> = SelectCommonProps<TFields, TKeys, TSource> & SelectClearableProps<SelectedOption<TFields, TKeys>, TClearable>;
+type AnySelectProps = SelectProps<object, never, string, boolean, string>;
 
 // Unified select field supporting single/multi selection and default/filter variants
-export const Select = forwardRef<HTMLButtonElement, SelectProps<object>>((props, ref) => {
+export const Select = forwardRef<HTMLButtonElement, AnySelectProps>((props, ref) => {
   const {
     multiple,
     optionsEndpoint,
@@ -188,7 +189,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps<object>>((props,
     ? {
         onOptionSelect: (option: AnySelectOption | null) => {
           reportOptions(option ? [option] : NO_OPTIONS);
-          (rest.onOptionSelect as ((option: AnySelectOption | null) => void) | undefined)?.(option);
+          rest.onOptionSelect?.(option);
         },
         onOptionsSelect: (options: AnySelectOption[]) => {
           reportOptions(options);
@@ -230,29 +231,21 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps<object>>((props,
   if (multiple) {
     return <MultiSelect ref={ref} {...(childProps as MultiSelectProps)} onOpenChange={handleOpenChange} />;
   }
-  return <SingleSelect ref={ref} {...(childProps as SingleSelectProps)} onOpenChange={handleOpenChange} />;
+  return (
+    <SingleSelect
+      ref={ref}
+      {...(childProps as SingleSelectProps<AnySelectOption, boolean>)}
+      onOpenChange={handleOpenChange}
+    />
+  );
 }) as (<
   TFields extends object = NoSelectFields,
   TKeys extends string = never,
   TSource extends string = string,
   TClearable extends boolean = false,
+  TSort extends string = never,
 >(
-  props: SelectProps<TFields, TKeys, TSource, TClearable> & React.RefAttributes<HTMLButtonElement>,
+  props: SelectProps<TFields, TKeys, TSource, TClearable, TSort> & React.RefAttributes<HTMLButtonElement>,
 ) => React.ReactElement | null) & { displayName?: string };
 
 Select.displayName = 'Select';
-
-// A Select that is clearable unless it is passed `clearable={false}`, typed so: its onOptionSelect may receive null
-// unless the usage turns clearing off
-export const ClearableSelect = forwardRef<HTMLButtonElement, ClearableSelectProps<object>>((props, ref) => (
-  <Select ref={ref} clearable {...props} />
-)) as (<
-  TFields extends object = NoSelectFields,
-  TKeys extends string = never,
-  TSource extends string = string,
-  TClearable extends boolean = true,
->(
-  props: ClearableSelectProps<TFields, TKeys, TSource, TClearable> & React.RefAttributes<HTMLButtonElement>,
-) => React.ReactElement | null) & { displayName?: string };
-
-ClearableSelect.displayName = 'ClearableSelect';

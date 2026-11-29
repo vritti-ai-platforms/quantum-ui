@@ -1,20 +1,18 @@
-import type { Ref } from 'react';
-import { Select, type SelectProps } from '../../components/Select/Select';
+import { Select } from '../../components/Select/Select';
 import type { NoSelectFields } from '../../components/Select/types';
-import type { DistributiveOmit } from '../../types/utility';
-import { CURRENCIES } from './currencies';
+import type { CurrencyCode } from '../../utils/currencyCode';
+import type { StaticSelectorProps } from '../types';
+import { currencyOptions } from './currency-options';
 
-export type CurrencySelectorProps<TClearable extends boolean = false> = DistributiveOmit<
-  SelectProps<NoSelectFields, never, string, TClearable>,
-  'optionsEndpoint'
-> & {
-  excludeCodes?: string[];
-  ref?: Ref<HTMLButtonElement>;
+export type CurrencySelectorProps<TClearable extends boolean = false> = StaticSelectorProps<TClearable> & {
+  excludeCodes?: CurrencyCode[];
+  includeCodes?: CurrencyCode[];
 };
 
-// Pre-configured Select for currency selection with local searchable options
+// A currency picker over the ISO 4217 list, kept to `includeCodes` (e.g. a supplier's) and without `excludeCodes`
 export function CurrencySelector<TClearable extends boolean = false>({
   excludeCodes,
+  includeCodes,
   ...props
 }: CurrencySelectorProps<TClearable>) {
   return (
@@ -22,12 +20,8 @@ export function CurrencySelector<TClearable extends boolean = false>({
       label="Currency"
       placeholder="Select currency"
       searchable
-      options={
-        excludeCodes && excludeCodes.length > 0
-          ? CURRENCIES.filter((c) => !excludeCodes.includes(String(c.value)))
-          : CURRENCIES
-      }
       {...props}
+      options={currencyOptions(includeCodes, excludeCodes)}
     />
   );
 }

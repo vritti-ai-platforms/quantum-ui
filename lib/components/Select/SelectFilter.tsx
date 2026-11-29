@@ -26,67 +26,71 @@ function extractRawValue(
   return v as SelectValue | SelectValue[];
 }
 
-interface SelectFilterBaseProps<TFields extends object, TKeys extends string, TSource extends string> {
+interface SelectFilterBaseProps<
+  TFields extends object,
+  TKeys extends string,
+  TSource extends string,
+  TSort extends string,
+> {
   name: string;
   optionsEndpoint?: string;
   searchDebounceMs?: number;
   limit?: number;
   // The response fields that fill an option; additionalKeys types the options' additionals
-  fieldKeys?: SelectFieldKeys<TFields, TKeys, TSource>;
+  fieldKeys?: SelectFieldKeys<TFields, TKeys, TSource, NoInfer<TSort>>;
   params?: Record<string, string | number | boolean>;
   /** Told whether this control is still settling its value — picking its first option, or checking that its held value
    * still exists; a context bar binds it, and holds its view's data until every control has settled */
   onSettlingChange?: (settling: boolean) => void;
 }
 
-type SelectFilterCommonProps<TFields extends object, TKeys extends string, TSource extends string> = Omit<
+// Everything a filter takes but whether it is multiple and how it comes to hold a value (SelectFilterHoldProps)
+export type SelectFilterCommonProps<
+  TFields extends object,
+  TKeys extends string,
+  TSource extends string,
+  TSort extends string,
+> = Omit<
   SingleSelectFilterProps<SelectedOption<TFields, TKeys>> & MultiSelectFilterProps<SelectedOption<TFields, TKeys>>,
   'name' | 'onChange' | 'value' | 'clearable'
 > &
-  SelectFilterBaseProps<TFields, TKeys, TSource>;
+  SelectFilterBaseProps<TFields, TKeys, TSource, TSort> & {
+    onChange?: (result: FilterResult | null) => void;
+  };
 
-// A multi-select can always be emptied by unticking every option, so it emits `null` whether or not it is clearable. A
-// single select only empties through its clear controls: with `clearable={false}` it always holds a value, so `value`
-// is required and `onChange` never receives `null` — unless `selectFirst` supplies that value from the first option.
-// TFields / TKeys type the options' additionals exactly as on Select
+type SelectFilterValue = FilterResult | SelectValue | SelectValue[];
+
+// A `clearable` a single filter holding nothing may pass: true or computed, never false
+type EmptyFilterClearable<TClearable extends boolean> = [TClearable] extends [false] ? never : TClearable;
+
+// How a filter comes to hold a value. A multi-select is emptied by unticking every option and ignores `selectFirst`, so
+// it takes none. A single filter never clearable (`clearable` false) always holds a value: it is passed one, or
+// `selectFirst` picks the first option. A union on `multiple` and `selectFirst` only — `clearable` stays the inferred
+// TClearable in every member, so a computed `clearable` still compiles
+export type SelectFilterHoldProps<TClearable extends boolean> =
+  | { multiple: true; clearable?: TClearable; selectFirst?: never; value?: SelectFilterValue }
+  | { multiple?: false; clearable?: TClearable; selectFirst: true; value?: SelectFilterValue }
+  | { multiple?: false; clearable?: TClearable; selectFirst?: false; value: SelectFilterValue }
+  | {
+      multiple?: false;
+      clearable?: EmptyFilterClearable<TClearable>;
+      selectFirst?: boolean;
+      value?: SelectFilterValue;
+    };
+
 export type SelectFilterProps<
   TFields extends object = NoSelectFields,
   TKeys extends string = never,
   TSource extends string = string,
-> = SelectFilterCommonProps<TFields, TKeys, TSource> &
-  (
-    | {
-        multiple: true;
-        clearable?: boolean;
-        selectFirst?: never;
-        value?: FilterResult | SelectValue[];
-        onChange?: (result: FilterResult | null) => void;
-      }
-    | {
-        multiple?: false;
-        clearable?: true;
-        selectFirst?: boolean;
-        value?: FilterResult | SelectValue;
-        onChange?: (result: FilterResult | null) => void;
-      }
-    | {
-        multiple?: false;
-        clearable: false;
-        selectFirst?: false;
-        value: FilterResult | SelectValue;
-        onChange?: (result: FilterResult) => void;
-      }
-    | {
-        multiple?: false;
-        clearable: false;
-        selectFirst: true;
-        value?: FilterResult | SelectValue;
-        onChange?: (result: FilterResult) => void;
-      }
-  );
+  TClearable extends boolean = true,
+  TSort extends string = never,
+> = SelectFilterCommonProps<TFields, TKeys, TSource, TSort> & SelectFilterHoldProps<TClearable>;
 
-// Unified filter-variant select that emits FilterResult from onChange — supports Form integration
-export const SelectFilter = forwardRef<HTMLButtonElement, SelectFilterProps<object>>((props, ref) => {
+type AnySelectFilterProps = SelectFilterProps<object, never, string, boolean, string>;
+
+// Filter-variant select emitting FilterResult from onChange (Form-ready): clearable unless `clearable={false}`, since a
+// filter's empty state is no filter; even a non-clearable one emits null when the server no longer has its held value
+export const SelectFilter = forwardRef<HTMLButtonElement, AnySelectFilterProps>((props, ref) => {
   const {
     multiple,
     mode,
@@ -97,7 +101,7 @@ export const SelectFilter = forwardRef<HTMLButtonElement, SelectFilterProps<obje
     fieldKeys,
     params,
     value,
-    onChange: onChangeProp,
+    onChange,
     operator: controlledOperator,
     onOperatorChange,
     onOpenChange,
@@ -106,8 +110,6 @@ export const SelectFilter = forwardRef<HTMLButtonElement, SelectFilterProps<obje
     loading: loadingProp,
     ...rest
   } = props;
-  // null is only sent when the selection empties, which a non-clearable single select never does
-  const onChange = onChangeProp as ((result: FilterResult | null) => void) | undefined;
 
   // Track operator locally for uncontrolled usage; Form-controlled value takes precedence
   const defaultOperator = multiple ? 'isAnyOf' : 'equals';
@@ -255,8 +257,14 @@ export const SelectFilter = forwardRef<HTMLButtonElement, SelectFilterProps<obje
       onChange={handleSingleChange}
     />
   );
-}) as (<TFields extends object = NoSelectFields, TKeys extends string = never, TSource extends string = string>(
-  props: SelectFilterProps<TFields, TKeys, TSource> & React.RefAttributes<HTMLButtonElement>,
+}) as (<
+  TFields extends object = NoSelectFields,
+  TKeys extends string = never,
+  TSource extends string = string,
+  TClearable extends boolean = true,
+  TSort extends string = never,
+>(
+  props: SelectFilterProps<TFields, TKeys, TSource, TClearable, TSort> & React.RefAttributes<HTMLButtonElement>,
 ) => React.ReactElement | null) & { displayName?: string };
 
 SelectFilter.displayName = 'SelectFilter';

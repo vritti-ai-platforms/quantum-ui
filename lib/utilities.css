@@ -13,8 +13,10 @@
  * The build bundles this into the same emitted quantum-ui.css as ./index.css.
  */
 @reference "./index.css";
+/* biome-ignore-start lint/correctness/noInvalidPositionAtImportRule: after @reference the theme layer is emitted empty (index.css ships the tokens); moving the imports above it emits Tailwind's default theme variables into quantum-ui.css */
 @import "tailwindcss/theme" layer(theme);
 @import "tailwindcss/utilities" layer(utilities);
+/* biome-ignore-end lint/correctness/noInvalidPositionAtImportRule: end of the theme and utilities imports */
 @source "./**/*.{ts,tsx}";
 @source "../shadcn/**/*.{ts,tsx}";
 

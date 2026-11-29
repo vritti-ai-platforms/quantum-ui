@@ -1,1 +1,1 @@
-export { IconSelect, type IconSelectProps } from './IconSelect';
+export { IconSelector, type IconSelectorProps } from './IconSelector';
