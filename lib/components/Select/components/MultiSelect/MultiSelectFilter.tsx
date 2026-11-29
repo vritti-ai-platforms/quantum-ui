@@ -50,7 +50,8 @@ export interface MultiSelectFilterProps<TOption extends AnySelectOption = AnySel
   defaultValue?: SelectValueType[];
   /** Caps how many options can be selected; picking past it drops the selected option rendered highest in the list */
   maxSelected?: number;
-  /** Whether the selection can be cleared (inline and from the popover footer) — independent of `mode`. Defaults to `true`. */
+  /** Whether the selection can be cleared (inline and from the popover footer) — independent of `mode`. Defaults to `true`.
+   * A filter that cannot be cleared never empties: unticking its last option leaves it ticked. */
   clearable?: boolean;
   searchPlaceholder?: string;
   asyncState?: AsyncSelectState;
@@ -120,6 +121,7 @@ export const MultiSelectFilter = forwardRef(
       onChange: (values) => apply(values, activeOperator),
       remoteSearch: !!asyncState,
       maxSelected,
+      keepOne: !clearable,
     });
 
     // Resolve search binding -- async delegates to parent, filter always shows search

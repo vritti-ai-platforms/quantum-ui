@@ -11,6 +11,8 @@ interface UseMultiSelectStateProps<TOption extends AnySelectOption> {
   remoteSearch?: boolean;
   // Caps the selection; picking past it drops the oldest selected options
   maxSelected?: number;
+  // Keeps the selection from emptying: unticking the last selected option leaves it ticked
+  keepOne?: boolean;
 }
 
 // Manages controlled/uncontrolled multi-select state, search filtering, and grouping
@@ -23,6 +25,7 @@ export function useMultiSelect<TOption extends AnySelectOption>({
   defaultValue,
   remoteSearch,
   maxSelected,
+  keepOne,
 }: UseMultiSelectStateProps<TOption>) {
   const isControlled = controlledValue !== undefined;
   const [internalValue, setInternalValue] = useState<SelectValue[]>(defaultValue ?? []);
@@ -67,6 +70,7 @@ export function useMultiSelect<TOption extends AnySelectOption>({
       const option = optionMap.get(optionValue);
       if (option?.disabled) return;
       const current = selectedValuesRef.current;
+      if (keepOne && current.length === 1 && current[0] === optionValue) return;
       let nextValues = current.includes(optionValue)
         ? current.filter((v) => v !== optionValue)
         : [...current, optionValue];
@@ -85,7 +89,7 @@ export function useMultiSelect<TOption extends AnySelectOption>({
       onOptionsSelect?.(nextOptions);
       updateSelection(nextValues);
     },
-    [optionMap, filteredOptions, updateSelection, onOptionsSelect, maxSelected],
+    [optionMap, filteredOptions, updateSelection, onOptionsSelect, maxSelected, keepOne],
   );
 
   // Preserve already-selected disabled options when selecting all
