@@ -28,6 +28,7 @@ export * from './ErrorBoundary';
 export * from './Field';
 export * from './FilePreview';
 export * from './Form';
+export * from './GroupColorField';
 export * from './HierarchyGraph';
 export * from './LineChart';
 export * from './OTPField';

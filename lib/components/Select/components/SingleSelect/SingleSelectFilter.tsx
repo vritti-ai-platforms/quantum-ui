@@ -55,7 +55,7 @@ export interface SingleSelectFilterProps<TOption extends AnySelectOption = AnySe
   searchPlaceholder?: string;
   asyncState?: AsyncSelectState;
   onOpenChange?: (open: boolean) => void;
-  transformLabel?: (label: string, option: TOption, context: 'option') => string;
+  transformLabel?: (label: string, option: TOption, context: 'option' | 'trigger') => string;
   transformDescription?: (description: string, option: TOption) => string;
   /** Whether the chosen option can be cleared — independent of `mode`. Defaults to `true`. */
   clearable?: boolean;
@@ -198,9 +198,12 @@ export const SingleSelectFilter = forwardRef(
 
     const isContext = mode === 'context';
     const operatorLabel = operators.find((o) => o.value === operator)?.label ?? operator;
-    const triggerText = state.selectedOption
-      ? `${label}: ${operatorLabel} ${state.selectedOption.label}`
-      : (label ?? placeholder);
+    const selectedLabel = state.selectedOption
+      ? transformLabel
+        ? transformLabel(state.selectedOption.label, state.selectedOption, 'trigger')
+        : state.selectedOption.label
+      : undefined;
+    const triggerText = selectedLabel ? `${label}: ${operatorLabel} ${selectedLabel}` : (label ?? placeholder);
 
     // Clears inline from the chip without opening the popover
     function handleInlineClear(e: React.MouseEvent) {
@@ -235,12 +238,7 @@ export const SingleSelectFilter = forwardRef(
               )}
             >
               {isContext ? (
-                <ContextAnchorText
-                  loading={loading}
-                  label={label}
-                  value={state.selectedOption?.label}
-                  placeholder={placeholder}
-                />
+                <ContextAnchorText loading={loading} label={label} value={selectedLabel} placeholder={placeholder} />
               ) : (
                 <span className="truncate">{triggerText}</span>
               )}

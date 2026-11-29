@@ -55,7 +55,7 @@ export interface MultiSelectFilterProps<TOption extends AnySelectOption = AnySel
   searchPlaceholder?: string;
   asyncState?: AsyncSelectState;
   onOpenChange?: (open: boolean) => void;
-  transformLabel?: (label: string, option: TOption, context: 'option') => string;
+  transformLabel?: (label: string, option: TOption, context: 'option' | 'trigger') => string;
   transformDescription?: (description: string, option: TOption) => string;
   /** `filter` (default) is an applied filter chip; `context` is a DataTable context-bar selector — label and a summary
    * of the selection in a quiet outlined trigger, no operator choice, no inline clear. */
@@ -203,12 +203,14 @@ export const MultiSelectFilter = forwardRef(
       ? `${label}: ${operatorLabel} ${state.selectedValues.length} selected`
       : (label ?? placeholder);
     // The context trigger's value: the one option's label, a count for more, nothing (so the placeholder shows) for none
-    const contextValue =
-      state.selectedValues.length === 1 && state.selectedOptions.length === 1
-        ? state.selectedOptions[0].label
-        : hasValues
-          ? `${state.selectedValues.length} selected`
-          : undefined;
+    const onlyOption = state.selectedValues.length === 1 ? state.selectedOptions[0] : undefined;
+    const contextValue = onlyOption
+      ? transformLabel
+        ? transformLabel(onlyOption.label, onlyOption, 'trigger')
+        : onlyOption.label
+      : hasValues
+        ? `${state.selectedValues.length} selected`
+        : undefined;
 
     // Clears inline from the chip without opening the popover
     function handleInlineClear(e: React.MouseEvent) {

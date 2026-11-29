@@ -87,11 +87,23 @@ export interface AnySelectFieldKeys {
   groupIdKey?: string;
 }
 
-// Which response fields fill an option; additionalKeys must name fields of TFields (checked by KnownAdditionalKeys)
-export interface SelectFieldKeys<TFields extends object = NoSelectFields, TKeys extends string = never> {
-  valueKey?: string;
-  labelKey?: string;
-  descriptionKey?: string;
+// Which sources fill an option: value, label, description and group name one of TSource, and additionalKeys fields of
+// TFields (checked by KnownAdditionalKeys)
+export interface SelectFieldKeys<
+  TFields extends object = NoSelectFields,
+  TKeys extends string = never,
+  TSource extends string = string,
+> {
+  valueKey?: TSource;
+  labelKey?: TSource;
+  descriptionKey?: TSource;
   additionalKeys?: TKeys & KnownAdditionalKeys<TFields, TKeys>;
-  groupIdKey?: string;
+  groupIdKey?: TSource;
 }
+
+export type NoAdditionalKeys = '';
+
+// The additionalKeys a selector asks with: the ones its usage passed, else its own defaults
+export type SelectorKeys<TKeys extends string, TDefaultKeys extends string> = [TKeys] extends [never]
+  ? TDefaultKeys
+  : TKeys;

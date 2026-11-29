@@ -26,24 +26,24 @@ function extractRawValue(
   return v as SelectValue | SelectValue[];
 }
 
-interface SelectFilterBaseProps<TFields extends object, TKeys extends string> {
+interface SelectFilterBaseProps<TFields extends object, TKeys extends string, TSource extends string> {
   name: string;
   optionsEndpoint?: string;
   searchDebounceMs?: number;
   limit?: number;
   // The response fields that fill an option; additionalKeys types the options' additionals
-  fieldKeys?: SelectFieldKeys<TFields, TKeys>;
+  fieldKeys?: SelectFieldKeys<TFields, TKeys, TSource>;
   params?: Record<string, string | number | boolean>;
   /** Told whether this control is still settling its value — picking its first option, or checking that its held value
    * still exists; a context bar binds it, and holds its view's data until every control has settled */
   onSettlingChange?: (settling: boolean) => void;
 }
 
-type SelectFilterCommonProps<TFields extends object, TKeys extends string> = Omit<
+type SelectFilterCommonProps<TFields extends object, TKeys extends string, TSource extends string> = Omit<
   SingleSelectFilterProps<SelectedOption<TFields, TKeys>> & MultiSelectFilterProps<SelectedOption<TFields, TKeys>>,
   'name' | 'onChange' | 'value' | 'clearable'
 > &
-  SelectFilterBaseProps<TFields, TKeys>;
+  SelectFilterBaseProps<TFields, TKeys, TSource>;
 
 // A multi-select can always be emptied by unticking every option, so it emits `null` whether or not it is clearable. A
 // single select only empties through its clear controls: with `clearable={false}` it always holds a value, so `value`
@@ -52,7 +52,8 @@ type SelectFilterCommonProps<TFields extends object, TKeys extends string> = Omi
 export type SelectFilterProps<
   TFields extends object = NoSelectFields,
   TKeys extends string = never,
-> = SelectFilterCommonProps<TFields, TKeys> &
+  TSource extends string = string,
+> = SelectFilterCommonProps<TFields, TKeys, TSource> &
   (
     | {
         multiple: true;
@@ -254,8 +255,8 @@ export const SelectFilter = forwardRef<HTMLButtonElement, SelectFilterProps<obje
       onChange={handleSingleChange}
     />
   );
-}) as (<TFields extends object = NoSelectFields, TKeys extends string = never>(
-  props: SelectFilterProps<TFields, TKeys> & React.RefAttributes<HTMLButtonElement>,
+}) as (<TFields extends object = NoSelectFields, TKeys extends string = never, TSource extends string = string>(
+  props: SelectFilterProps<TFields, TKeys, TSource> & React.RefAttributes<HTMLButtonElement>,
 ) => React.ReactElement | null) & { displayName?: string };
 
 SelectFilter.displayName = 'SelectFilter';

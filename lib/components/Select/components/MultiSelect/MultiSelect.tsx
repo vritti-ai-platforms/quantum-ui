@@ -1,6 +1,6 @@
 import { Loader2, X } from 'lucide-react';
 import type React from 'react';
-import { forwardRef } from 'react';
+import { Fragment, forwardRef } from 'react';
 import { Badge } from '../../../../../shadcn/shadcnBadge';
 import {
   MultiSelectActions,
@@ -20,6 +20,11 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '../../../Field'
 import { lockedTip, PermissionLockIcon, usePermission } from '../../../PermissionGate';
 import { useMultiSelect } from '../../hooks/useMultiSelect';
 import type { AnySelectOption, AsyncSelectState, SelectGroup, SelectValue } from '../../types';
+import type { SingleSelectOptionRenderProps } from '../SingleSelect/SingleSelect';
+
+// The same row contract a single select's renderOption gets; onSelect toggles the option in or out of the selection
+export type MultiSelectOptionRenderProps<TOption extends AnySelectOption = AnySelectOption> =
+  SingleSelectOptionRenderProps<TOption>;
 
 export interface MultiSelectProps<TOption extends AnySelectOption = AnySelectOption> {
   label?: string;
@@ -46,6 +51,7 @@ export interface MultiSelectProps<TOption extends AnySelectOption = AnySelectOpt
   searchable?: boolean;
   searchPlaceholder?: string;
   asyncState?: AsyncSelectState;
+  renderOption?: (props: MultiSelectOptionRenderProps<TOption>) => React.ReactNode;
   transformLabel?: (label: string, option: TOption, context: 'option' | 'trigger') => string;
   transformDescription?: (description: string, option: TOption) => string;
   onOpenChange?: (open: boolean) => void;
@@ -80,6 +86,7 @@ export const MultiSelect = forwardRef(
       searchable = false,
       searchPlaceholder = 'Search...',
       asyncState,
+      renderOption,
       transformLabel,
       transformDescription,
       onOpenChange,
@@ -118,6 +125,17 @@ export const MultiSelect = forwardRef(
 
     // Renders a single option row
     function renderRow(option: TOption) {
+      if (renderOption) {
+        return (
+          <Fragment key={String(option.value)}>
+            {renderOption({
+              option,
+              selected: state.selectedSet.has(option.value),
+              onSelect: () => state.toggleOption(option.value),
+            })}
+          </Fragment>
+        );
+      }
       const optionLabel = transformLabel ? transformLabel(option.label, option, 'option') : option.label;
       const optionDescription = option.description
         ? transformDescription

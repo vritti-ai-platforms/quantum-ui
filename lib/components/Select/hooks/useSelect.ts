@@ -238,7 +238,17 @@ export function useSelect({
     return hasSettledLookup ? (resolvedSelected?.options ?? []) : undefined;
   }, [isResolveSuccess, isResolveFetching, isResolvePlaceholder, resolvedSelected]);
 
-  const fetchedGroups = data?.pages[0]?.groups ?? staticGroups ?? [];
+  // Each page names only the groups its own options fall in, so the groups shown are those of every loaded page and of
+  // the picked values, each once in the order first met
+  const fetchedGroups = useMemo(() => {
+    const responses = [...(data?.pages ?? []), ...(resolvedSelected ? [resolvedSelected] : [])];
+    if (!responses.some((response) => response.groups)) return staticGroups ?? [];
+    const byId = new Map<string, SelectGroup>();
+    for (const group of responses.flatMap((response) => response.groups ?? [])) {
+      if (!byId.has(String(group.id))) byId.set(String(group.id), group);
+    }
+    return Array.from(byId.values());
+  }, [data, resolvedSelected, staticGroups]);
   const hasSearchResultsData = (data?.pages.length ?? 0) > 0;
 
   // IntersectionObserver sentinel for infinite scroll; the last search's results shown meanwhile have no next page here

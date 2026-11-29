@@ -11,7 +11,7 @@ export default defineConfig({
     }),
     dts({
       include: ['lib', 'shadcn'],
-      exclude: ['**/*.stories.*', '**/*.test.*'],
+      exclude: ['**/*.stories.*', '**/*.test.*', '**/*.typecheck.*'],
       tsconfigPath: './tsconfig.lib.json',
       outDir: 'dist',
       insertTypesEntry: false,
@@ -99,6 +99,7 @@ export default defineConfig({
         'components/StepProgressIndicator': resolve(__dirname, 'lib/components/StepProgressIndicator/index.ts'),
         'components/PermissionGate': resolve(__dirname, 'lib/components/PermissionGate/index.ts'),
         'components/StatusSwitch': resolve(__dirname, 'lib/components/StatusSwitch/index.ts'),
+        'components/GroupColorField': resolve(__dirname, 'lib/components/GroupColorField/index.ts'),
         'components/Switch': resolve(__dirname, 'lib/components/Switch/index.ts'),
         'components/Tabs': resolve(__dirname, 'lib/components/Tabs/index.ts'),
         'components/Toggle': resolve(__dirname, 'lib/components/Toggle/index.ts'),

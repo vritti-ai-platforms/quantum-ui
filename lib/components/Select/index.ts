@@ -1,4 +1,4 @@
-export type { MultiSelectProps } from './components/MultiSelect/MultiSelect';
+export type { MultiSelectOptionRenderProps, MultiSelectProps } from './components/MultiSelect/MultiSelect';
 export { MultiSelect } from './components/MultiSelect/MultiSelect';
 export type { MultiSelectFilterProps } from './components/MultiSelect/MultiSelectFilter';
 export { MultiSelectFilter } from './components/MultiSelect/MultiSelectFilter';
@@ -12,10 +12,20 @@ export type { SingleSelectFilterProps } from './components/SingleSelect/SingleSe
 export { SingleSelectFilter } from './components/SingleSelect/SingleSelectFilter';
 export type { UseSelectProps, UseSelectReturn } from './hooks/useSelect';
 export { useSelect } from './hooks/useSelect';
-export type { ClearableSelectProps, SelectProps } from './Select';
-export { Select } from './Select';
+export type { ClearableSelectProps, ClearedOption, SelectProps } from './Select';
+export { ClearableSelect, Select } from './Select';
 export type { SelectFilterProps } from './SelectFilter';
 export { SelectFilter } from './SelectFilter';
+export type {
+  ClearableSelectorProps,
+  SelectorDefaults,
+  SelectorFilterComponent,
+  SelectorFilterProps,
+  SelectorFilterRendering,
+  SelectorProps,
+  SelectorRendering,
+} from './selector';
+export { selectorFilterProps, selectorProps } from './selector';
 export type {
   AdditionalKeysOf,
   AnySelectFieldKeys,
@@ -24,12 +34,14 @@ export type {
   FilterOperator,
   FilterResult,
   KnownAdditionalKeys,
+  NoAdditionalKeys,
   NoSelectFields,
   SelectedOption,
   SelectFieldKeys,
   SelectGroup,
   SelectOption,
   SelectOptionsResponse,
+  SelectorKeys,
   SelectValue,
 } from './types';
 

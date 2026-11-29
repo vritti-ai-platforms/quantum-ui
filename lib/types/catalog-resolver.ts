@@ -86,7 +86,7 @@ export interface SnapshotMicrofrontends {
   mobile?: SnapshotMicrofrontendMobile;
 }
 
-export type ScopeType = 'ORG' | 'LE' | 'SITE_GROUP' | 'SITE';
+export type ScopeType = 'ORG' | 'LE' | 'PURCHASING_ORG' | 'SITE_GROUP' | 'SITE';
 export type SiteType = 'OUTLET' | 'WAREHOUSE' | 'PRODUCTION';
 export const SERVICE_CODES = ['GITEA'] as const;
 export type ServiceCode = (typeof SERVICE_CODES)[number];

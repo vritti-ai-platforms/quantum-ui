@@ -83,12 +83,13 @@ export const PermissionLockIcon: React.FC<{ reason: PermissionLockReason | null;
   }
 };
 
-// Names the workspace a lock sits on: its own name when the host resolved one, else the noun for its
-// scope, else a neutral fallback. A lock may sit on the org, legal entity, site group or site, so the
-// copy must never assume a site.
+// Names the workspace a lock sits on: its own name when the host resolved one, else the noun for its scope, else a
+// neutral fallback. A lock may sit on the org, legal entity, purchasing organization, site group or site, so the copy
+// must never assume a site.
 const SCOPE_NOUN: Record<ScopeType, string> = {
   ORG: 'this organization',
   LE: 'this company',
+  PURCHASING_ORG: 'this purchasing organization',
   SITE_GROUP: 'this group',
   SITE: 'this outlet',
 };
