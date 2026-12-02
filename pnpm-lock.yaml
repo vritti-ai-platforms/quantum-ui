@@ -171,6 +171,9 @@ importers:
       cmdk:
         specifier: ^1.1.1
         version: 1.1.1(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      country-to-currency:
+        specifier: ^3.0.2
+        version: 3.0.2
       date-fns:
         specifier: ^4.1.0
         version: 4.1.0
@@ -2359,6 +2362,9 @@ packages:
 
   country-flag-icons@1.6.15:
     resolution: {integrity: sha512-92HoA8l6DluEidku8tKBftjuFRj4Rv3zDW1lXxCuNnqAxhUSkvso9gM/Afj4F5BnK+wneHIe3ydI+s+4NA29/Q==}
+
+  country-to-currency@3.0.2:
+    resolution: {integrity: sha512-3P4ot+eEw4gykY9a9247mjEtmpirCqOgllL/nFPsrNbVLY0wwlwh5wcT6VZLiwpwer4ADW54ZRhlkhew7t+qeg==}
 
   css.escape@1.5.1:
     resolution: {integrity: sha512-YUifsXXuknHlUsmlgyY0PKzgPOr7/FjCePfHNt0jxm83wHZi44VDMQ7/fGNkjY3/jV1MC+1CmZbaHzugyeRtpg==}
@@ -5576,6 +5582,8 @@ snapshots:
   cookie@1.1.1: {}
 
   country-flag-icons@1.6.15: {}
+
+  country-to-currency@3.0.2: {}
 
   css.escape@1.5.1: {}
 

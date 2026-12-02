@@ -5,7 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.7.3",
+  "version": "0.7.4",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -608,6 +608,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "country-to-currency": "^3.0.2",
     "date-fns": "^4.1.0",
     "decimal.js": "^10.6.0",
     "dinero.js": "^2.0.2",

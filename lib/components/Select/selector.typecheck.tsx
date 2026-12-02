@@ -3,6 +3,7 @@ import { IconSelector } from '../../selects/icon';
 import { ISOCountryFilter, ISOCountrySelector } from '../../selects/iso-country';
 import { LocaleFilter, LocaleSelector } from '../../selects/locale';
 import { TimezoneFilter, TimezoneSelector } from '../../selects/timezone';
+import type { CurrencyCode } from '../../utils/currencyCode';
 import { ContextBar, type ContextStateInstance } from '../ContextBar';
 import { MultiSelect } from './components/MultiSelect/MultiSelect';
 import { SingleSelect } from './components/SingleSelect/SingleSelect';
@@ -16,7 +17,14 @@ import {
   selectorFilterProps,
   selectorProps,
 } from './selector';
-import type { FilterResult, SelectedOption, SelectFieldKeys, SelectOption, SelectorKeys } from './types';
+import type {
+  FilterResult,
+  NoSelectFields,
+  SelectedOption,
+  SelectFieldKeys,
+  SelectOption,
+  SelectorKeys,
+} from './types';
 
 type Equals<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 function expectType<T extends true>(_: T): void {}
@@ -381,5 +389,18 @@ export const usages = (
       onChange={(_name) => expectType<Equals<typeof _name, string | null>>(true)}
     />
     <IconSelector kind="material" value={null} clearable />
+    <ISOCountrySelector
+      onOptionSelect={(_option, _currency) => {
+        expectType<Equals<typeof _option, SelectedOption<NoSelectFields, never>>>(true);
+        expectType<Equals<typeof _currency, CurrencyCode>>(true);
+      }}
+    />
+    <ISOCountrySelector
+      clearable
+      onOptionSelect={(_option, _currency) => {
+        expectType<Equals<typeof _option, SelectedOption<NoSelectFields, never> | null>>(true);
+        expectType<Equals<typeof _currency, CurrencyCode | null>>(true);
+      }}
+    />
   </>
 );
