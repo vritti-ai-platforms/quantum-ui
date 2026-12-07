@@ -428,17 +428,20 @@ export const InteractiveAdornments: Story = {
 // Story-only gate: one code per state so each field below shows a different permission outcome
 const storyGate: PermissionGateFn = (code) => {
   const hidden = code === 'demo.hidden';
-  const reason = code === 'demo.plan-locked' ? 'PLAN' : code === 'demo.workspace-locked' ? 'WORKSPACE' : null;
+  const reason = code === 'demo.plan-locked' ? 'UPGRADE' : code === 'demo.workspace-locked' ? 'RESTRICTED' : null;
   return {
     granted: !hidden,
     locked: reason !== null,
     reason,
-    unlockPlans: reason === 'PLAN' ? ['Pro', 'Enterprise'] : [],
-    missingServices: [],
     available: !hidden && reason === null,
-    featureName: null,
-    workspaceLabel: null,
-    workspaceScope: reason === 'WORKSPACE' ? 'SITE' : null,
+    lockTip:
+      reason === 'UPGRADE'
+        ? 'Available in Pro, Enterprise'
+        : reason === 'RESTRICTED'
+          ? 'Not enabled for this outlet'
+          : null,
+    lockTitle: null,
+    lockDescription: null,
   };
 };
 

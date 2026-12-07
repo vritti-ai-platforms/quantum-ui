@@ -441,13 +441,11 @@ const sectionGate: PermissionGateFn = (code) => {
   return {
     granted: !hidden,
     locked,
-    reason: locked ? 'PLAN' : null,
-    unlockPlans: locked ? ['Pro', 'Enterprise'] : [],
-    missingServices: [],
+    reason: locked ? 'UPGRADE' : null,
     available: !hidden && !locked,
-    featureName: null,
-    workspaceLabel: null,
-    workspaceScope: null,
+    lockTip: locked ? 'Available in Pro, Enterprise' : null,
+    lockTitle: null,
+    lockDescription: null,
   };
 };
 

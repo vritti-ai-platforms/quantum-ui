@@ -110,9 +110,9 @@ When adding a new component, update these files:
 ### Shared type modules — `lib/types/*` + `./types/*` subpaths
 
 Cross-app TYPE surfaces (not component props) live in `lib/types/<name>.ts` and are exported at
-`@vritti/quantum-ui/types/<name>` (see `types/catalog-resolver`, `types/api-response`, `types/conditions`, `types/table-state`).
-`lib/types/catalog-resolver.ts` is a frontend mirror of `@vritti/api-sdk/catalog-resolver` — keep it
-field-for-field in sync; web apps import from HERE, never from the server SDK.
+`@vritti/quantum-ui/types/<name>` (see `types/api-response`, `types/conditions`, `types/table-state`). quantum-ui is
+generic: Vritti's catalog types live in `@vritti/platform/catalog` and its permission locks, lock wording and
+`OrgContext` in `@vritti/platform-ui` (`../vritti-platform`) — never add them back here.
 
 ### 4. TypeScript Conventions
 
@@ -409,7 +409,8 @@ The DropdownMenu tracks `activeDialogId` internally and renders all dialog-type 
 
 ## Permission gating — the `permission` prop
 
-Components consume the app's RBAC gate via `@vritti/quantum-ui/PermissionGate` (`usePermission(code) → { granted, locked, reason, unlockPlans, available }`; no provider mounted → everything resolves granted). A `permission?: string` prop is built into: **`Button`**, **`Switch`**, **`CompactSwitch`**, **`DataTable`**, **`RowActions`** items, **`DropdownMenu`** items, **`Tabs`** `TabItem`, and **`DangerZone`**. Behavior: not granted → hidden (a `TabItem` is dropped); granted but locked → disabled + lock icon + upsell tooltip. `DangerZone` also hides the whole card when not granted and takes **`showWarning: boolean`** to render its `warning` alert.
+Components consume the app's RBAC gate via `@vritti/quantum-ui/PermissionGate` (`usePermission(code) → { granted, locked, available, reason, lockTip, lockTitle, lockDescription }`, `reason` being
+`'UPGRADE' | 'RESTRICTED' | 'SETUP'` and the wording supplied by the host's gate; no provider mounted → everything resolves granted). A `permission?: string` prop is built into: **`Button`**, **`Switch`**, **`CompactSwitch`**, **`DataTable`**, **`RowActions`** items, **`DropdownMenu`** items, **`Tabs`** `TabItem`, and **`DangerZone`**. Behavior: not granted → hidden (a `TabItem` is dropped); granted but locked → disabled + lock icon + upsell tooltip. `DangerZone` also hides the whole card when not granted and takes **`showWarning: boolean`** to render its `warning` alert.
 
 When adding a NEW interactive component that represents a gated action, follow the same pattern — accept an optional `permission`, resolve with `usePermission`, hide when `!granted`, disable + `PermissionLockIcon`/`lockedTip` when `locked` (mirror `Button`). Never gate by CSS-hiding a mounted subtree.
 

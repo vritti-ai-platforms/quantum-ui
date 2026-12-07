@@ -5,7 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.7.5",
+  "version": "0.8.0",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -203,10 +203,6 @@
     "./icons": {
       "types": "./dist/lib/icons/index.d.ts",
       "import": "./dist/icons.js"
-    },
-    "./types/catalog-resolver": {
-      "types": "./dist/lib/types/catalog-resolver.d.ts",
-      "import": "./dist/types/catalog-resolver.js"
     },
     "./OTPField": {
       "types": "./dist/lib/components/OTPField/index.d.ts",
@@ -431,10 +427,6 @@
     "./money": {
       "types": "./dist/lib/utils/money.d.ts",
       "import": "./dist/utils/money.js"
-    },
-    "./permission-deps": {
-      "types": "./dist/lib/utils/permission-deps.d.ts",
-      "import": "./dist/utils/permission-deps.js"
     },
     "./format": {
       "types": "./dist/lib/utils/format.d.ts",
