@@ -186,7 +186,7 @@ export function DataTable<TData>({
   const searchBaseline = meta?.activeViewState?.search ?? null;
   const onSearchChange = (s: SearchState) => meta?.setSearch?.(s);
 
-  // Across pages: ticks are kept by row id, and an all-matching selection counts the rows it stands for
+  // Across pages: ticks are kept by row id
   const selectedCount = selection.count;
 
   const boundContextBar =
@@ -438,9 +438,23 @@ export function DataTable<TData>({
         )}
         {/* A refetch failed with rows on screen: they stay, marked as the earlier answer */}
         {isError && hasRows && !isLoading && <DataTableRefreshFailed refetch={refetch} />}
-        {/* Shared slot: SelectionBar OR FilterPanel (mutually exclusive, animated) */}
-        <AnimatePresence mode="wait">
-          {selectedCount > 0 ? (
+        {/* The filter panel and the selection bar open independently: filters on top, the selection under them */}
+        <AnimatePresence initial={false}>
+          {filters && filtersOpen && (
+            <motion.div
+              key="filters"
+              className="shrink-0 overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
+            >
+              <DataTableFilters filters={filters} table={table} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <AnimatePresence initial={false}>
+          {selectedCount > 0 && (
             <motion.div
               key="selection"
               className="shrink-0 overflow-hidden"
@@ -459,18 +473,7 @@ export function DataTable<TData>({
                 {selectActions?.(table.getFilteredSelectedRowModel().rows, selection)}
               </DataTableSelectionBar>
             </motion.div>
-          ) : filters && filtersOpen ? (
-            <motion.div
-              key="filters"
-              className="shrink-0 overflow-hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-            >
-              <DataTableFilters filters={filters} table={table} />
-            </motion.div>
-          ) : null}
+          )}
         </AnimatePresence>
 
         {/*

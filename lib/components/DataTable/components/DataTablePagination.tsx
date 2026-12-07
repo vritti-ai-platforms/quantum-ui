@@ -15,7 +15,7 @@ interface DataTablePaginationProps<TData> {
 // Renders pagination in a single row with info, controls, and nav buttons
 export function DataTablePagination<TData>({
   table,
-  pageSizeOptions = [10, 20, 30, 50, 100],
+  pageSizeOptions = [10, 20, 30, 50, 100, 200, 500],
   className,
 }: DataTablePaginationProps<TData>) {
   const [pageInputValue, setPageInputValue] = useState<string | null>(null);
@@ -40,16 +40,11 @@ export function DataTablePagination<TData>({
     setPageInputValue(null);
   }
 
-  const isDisabled = totalPages <= 1;
+  // One page has nowhere to go: the page input rests, while the page size stays open to change
+  const singlePage = totalPages <= 1;
 
   return (
-    <div
-      className={cn(
-        'flex items-center justify-between px-2 py-2',
-        isDisabled && 'opacity-70 pointer-events-none',
-        className,
-      )}
-    >
+    <div className={cn('flex items-center justify-between px-2 py-2', className)}>
       {/* Left: showing info */}
       <div className="flex items-center gap-4">
         <span className="text-sm text-muted-foreground">
@@ -62,7 +57,7 @@ export function DataTablePagination<TData>({
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium whitespace-nowrap">{plural} per page</p>
           <Select value={`${pageSize}`} onValueChange={(value) => table.setPageSize(Number(value))}>
-            <SelectTrigger size="sm" className="w-[70px]">
+            <SelectTrigger size="sm" className="w-20">
               <SelectValue placeholder={`${pageSize}`} />
             </SelectTrigger>
             <SelectContent side="top">
@@ -130,6 +125,7 @@ export function DataTablePagination<TData>({
               }}
               className="w-10 h-8 px-1 text-sm text-center"
               aria-label="Current page"
+              disabled={singlePage}
             />
             <span className="text-muted-foreground">of {totalPages}</span>
           </span>

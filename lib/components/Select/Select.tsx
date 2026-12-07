@@ -15,6 +15,7 @@ import type {
   NoSelectFields,
   SelectedOption,
   SelectFieldKeys,
+  SelectValue,
 } from './types';
 
 interface SelectBaseProps<TFields extends object, TKeys extends string, TSource extends string, TSort extends string> {
@@ -32,6 +33,9 @@ interface SelectBaseProps<TFields extends object, TKeys extends string, TSource 
   // A single select's held option as the server returns it once the params or the header filters change — fresh
   // additionals, or null when it is no longer offered; not called for the first lookup or for a newly picked option
   onSelectionRefresh?: (option: SelectedOption<TFields, TKeys> | null) => void;
+  // A single select mounted holding nothing picks its first enabled option once the options arrive, as if it were
+  // picked; once only, so a clearable select can still be emptied. A multi-select ignores it
+  selectFirst?: boolean;
 }
 
 const NO_CONDITIONS: FilterCondition[] = [];
@@ -101,6 +105,7 @@ export const Select = forwardRef<HTMLButtonElement, AnySelectProps>((props, ref)
     onOpenChange,
     context,
     onSelectionRefresh,
+    selectFirst,
     ...rest
   } = props;
   const [open, setOpen] = useState(false);
@@ -127,6 +132,15 @@ export const Select = forwardRef<HTMLButtonElement, AnySelectProps>((props, ref)
   // Hidden fields must not fetch: drop the endpoint so the selected-label resolve query never fires
   const { granted } = usePermission(rest.permission);
 
+  // Whether the first option is still to be picked: once, for a single select mounted holding nothing
+  const firstPicked = useRef(false);
+  const needsFirst =
+    !!selectFirst &&
+    !multiple &&
+    granted &&
+    !firstPicked.current &&
+    (rest.value == null || rest.value === '' || (Array.isArray(rest.value) && rest.value.length === 0));
+
   const selectData = useSelect({
     options: rest.options,
     groups: rest.groups,
@@ -140,7 +154,7 @@ export const Select = forwardRef<HTMLButtonElement, AnySelectProps>((props, ref)
       rest.header == null ? NO_FIELDS : boundFilterNames(rest.header, { keepControlled: true }),
     ),
     selectedValues: rest.value != null ? (Array.isArray(rest.value) ? rest.value : [rest.value]) : undefined,
-    enabled: open,
+    enabled: open || needsFirst,
     open,
   });
 
@@ -197,6 +211,25 @@ export const Select = forwardRef<HTMLButtonElement, AnySelectProps>((props, ref)
         },
       }
     : {};
+
+  // The latest pick handlers in a ref, so a parent passing new callbacks each render doesn't re-pick the first option
+  const pickHandlers = useRef<{
+    onChange?: (value: SelectValue) => void;
+    onOptionSelect?: (option: AnySelectOption) => void;
+  }>({});
+  pickHandlers.current = {
+    onChange: rest.onChange as ((value: SelectValue) => void) | undefined,
+    onOptionSelect: (reportingHandlers.onOptionSelect ?? rest.onOptionSelect) as
+      | ((option: AnySelectOption) => void)
+      | undefined,
+  };
+  const firstOption = needsFirst ? selectData.options.find((option) => !option.disabled) : undefined;
+  useEffect(() => {
+    if (!firstOption) return;
+    firstPicked.current = true;
+    pickHandlers.current.onChange?.(firstOption.value);
+    pickHandlers.current.onOptionSelect?.(firstOption);
+  }, [firstOption]);
 
   const asyncState: AsyncSelectState | undefined = isAsync
     ? {

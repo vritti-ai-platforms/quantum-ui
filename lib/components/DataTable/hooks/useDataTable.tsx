@@ -6,6 +6,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FilterCondition } from '../../../types/conditions';
 import type { DensityType, TableState } from '../../../types/table-state';
 import { hasEveryDefault, holdsResetDefaults, readValue, withDefaults } from '../../../utils/conditions';
+import { DEFAULT_SELECTION_LIMIT, withinSelectionLimit } from '../selectionLimit';
 import { useDataTableStore } from '../store/store';
 import { useTableSlice } from '../store/useTableSlice';
 import type { DataTableInstance, DataTableSelection } from '../types';
@@ -14,9 +15,6 @@ import { useAutoUpsert } from './useAutoUpsert';
 export interface DataTableServerState<TData> {
   result?: TData[];
   count?: number;
-  // How many of the matching rows can be selected, when some can't (blocked, locked) — what "Select all N matching"
-  // counts; the count stands in when absent
-  selectableCount?: number;
   state?: TableState;
   activeViewId?: string | null;
 }
@@ -38,9 +36,8 @@ interface UseDataTableOptions<TData> {
   enableSorting?: boolean;
   enableMultiSort?: boolean;
   enableRowSelection?: boolean | ((row: Row<TData>) => boolean);
-  // Offers "Select all N matching" once a whole page is ticked: the selection then stands for every row the filters
-  // match, minus the ones unticked after — read it from the instance's `selection`
-  enableSelectAllMatching?: boolean;
+  // The most rows that can be ticked, across pages — what a bulk action takes as a list of ids; 500 unless given
+  selectionLimit?: number;
   // A row's id, which keeps its tick across pages; defaults to the row's `id`, or its index when rows have no unique id
   getRowId?: (row: TData) => string;
   enableHiding?: boolean;
@@ -101,7 +98,7 @@ export function useDataTable<TData>({
   query,
   enableMultiSort = true,
   enableRowSelection = true,
-  enableSelectAllMatching = false,
+  selectionLimit = DEFAULT_SELECTION_LIMIT,
   getRowId,
   enableHiding = true,
   enableSorting = true,
@@ -210,6 +207,7 @@ export function useDataTable<TData>({
       slug,
       singular: pluralize.singular(capitalizedLabel),
       plural: pluralize.plural(capitalizedLabel),
+      selectionLimit,
 
       // Column sizing
       lockedColumnSizing,
@@ -250,6 +248,7 @@ export function useDataTable<TData>({
       setSearch,
     }),
     [
+      selectionLimit,
       slug,
       capitalizedLabel,
       lockedColumnSizing,
@@ -286,28 +285,30 @@ export function useDataTable<TData>({
     [getRowId, ownIds],
   );
 
-  // Selection: ticked ids, or every matching row minus the unticked ones once all matching are selected
+  // Selection: the ticked rows' ids, kept across pages
   const [rowSelection, setRowSelection] = useState<RowSelectionState>(NO_ROW_SELECTION);
-  const [allMatching, setAllMatching] = useState(false);
-  const [excludedIds, setExcludedIds] = useState<ReadonlySet<string>>(() => new Set());
-  const clearSelection = useCallback(() => {
-    setAllMatching(false);
-    setExcludedIds(new Set());
-    setRowSelection(NO_ROW_SELECTION);
-  }, []);
-  const selectAllMatching = useCallback(() => {
-    setExcludedIds(new Set());
-    setAllMatching(true);
-  }, []);
+  const clearSelection = useCallback(() => setRowSelection(NO_ROW_SELECTION), []);
 
-  // A selection is of the rows the filters and search matched; changing either starts it over
+  // Ticks kept by row id outlive a filter or search change, so a selection can be built across several filters; ticks
+  // kept by position on the page would land on other rows once the rows change, so those start over
+  const tickedByPosition = !getRowId && ownIds === null;
   const selectionScope = JSON.stringify([activeState.filters, activeState.search]);
   const scopeRef = useRef(selectionScope);
   useLayoutEffect(() => {
     if (scopeRef.current === selectionScope) return;
     scopeRef.current = selectionScope;
-    clearSelection();
-  }, [selectionScope, clearSelection]);
+    if (tickedByPosition) clearSelection();
+  }, [selectionScope, tickedByPosition, clearSelection]);
+
+  // A row can be ticked while the ticks have room, or unticked when it is ticked
+  const tickedCount = useMemo(() => Object.values(rowSelection).filter(Boolean).length, [rowSelection]);
+  const selectableRow = useCallback(
+    (row: Row<TData>) => {
+      const allowed = typeof enableRowSelection === 'function' ? enableRowSelection(row) : enableRowSelection;
+      return allowed && (row.getIsSelected() || tickedCount < selectionLimit);
+    },
+    [enableRowSelection, tickedCount, selectionLimit],
+  );
 
   const table = useReactTable({
     data,
@@ -326,18 +327,8 @@ export function useDataTable<TData>({
     },
     getRowId: resolveRowId,
     onRowSelectionChange: (updater) => {
-      const next = typeof updater === 'function' ? updater(rowSelection) : updater;
-      if (allMatching) {
-        // Clearing every tick (resetRowSelection, or unticking the whole page) ends the all-matching selection
-        if (Object.values(next).every((ticked) => !ticked)) return clearSelection();
-        setExcludedIds((previous) => {
-          const excluded = new Set(previous);
-          for (const id of Object.keys(rowSelection)) if (!next[id]) excluded.add(id);
-          for (const [id, ticked] of Object.entries(next)) if (ticked) excluded.delete(id);
-          return excluded;
-        });
-      }
-      setRowSelection(next);
+      const changed = typeof updater === 'function' ? updater(rowSelection) : updater;
+      setRowSelection(withinSelectionLimit(rowSelection, changed, selectionLimit));
     },
     onSortingChange: handleSortingChange,
     onPaginationChange: (updater) => {
@@ -380,22 +371,11 @@ export function useDataTable<TData>({
     rowCount: totalRows ?? 0,
     enableSorting,
     enableMultiSort,
-    enableRowSelection,
+    enableRowSelection: selectableRow,
     enableHiding,
     meta,
   });
 
-  // While all matching are selected, every selectable row on the page in view is ticked unless it was unticked — rerun
-  // for each page of rows, since the table instance itself never changes
-  useLayoutEffect(() => {
-    if (!allMatching || data.length === 0) return;
-    const ticked: RowSelectionState = {};
-    for (const row of table.getRowModel().rows)
-      if (row.getCanSelect() && !excludedIds.has(row.id)) ticked[row.id] = true;
-    setRowSelection((previous) => (deepEqual(previous, ticked) ? previous : ticked));
-  }, [allMatching, excludedIds, data, table]);
-
-  const matchingCount = serverState?.selectableCount ?? totalRows ?? 0;
   const tickedIds = useMemo(
     () => Object.entries(rowSelection).flatMap(([id, ticked]) => (ticked ? [id] : [])),
     [rowSelection],
@@ -410,26 +390,13 @@ export function useDataTable<TData>({
   }, [data, resolveRowId, tickedIds]);
   const selection = useMemo<DataTableSelection<TData>>(
     () => ({
-      allMatching,
-      ids: allMatching ? [] : tickedIds,
-      rows: allMatching ? [] : tickedRows,
-      excludedIds: allMatching ? [...excludedIds] : [],
-      count: allMatching ? Math.max(0, matchingCount - excludedIds.size) : tickedIds.length,
-      matchingCount,
-      canSelectAllMatching: enableSelectAllMatching,
-      selectAllMatching,
+      ids: tickedIds,
+      rows: tickedRows,
+      count: tickedIds.length,
+      limit: selectionLimit,
       clear: clearSelection,
     }),
-    [
-      allMatching,
-      tickedIds,
-      tickedRows,
-      excludedIds,
-      matchingCount,
-      enableSelectAllMatching,
-      selectAllMatching,
-      clearSelection,
-    ],
+    [tickedIds, tickedRows, selectionLimit, clearSelection],
   );
 
   // What <DataTable table={…}> renders: the table with the query's loading and error states

@@ -1,4 +1,4 @@
-import type { CellContext, ColumnDef, HeaderContext, SortingState } from '@tanstack/react-table';
+import type { CellContext, ColumnDef, HeaderContext, SortingState, Table } from '@tanstack/react-table';
 import * as xlsxLib from 'xlsx';
 import type { SortCondition } from '../../types/conditions';
 import { Checkbox } from '../Checkbox';
@@ -15,6 +15,15 @@ export function tanstackToSortConditions(sorting: SortingState): SortCondition[]
 }
 
 // Returns a pre-configured selection column with header checkbox (select all) and row checkbox
+// Why a row can't be ticked once the selection holds as many rows as it may; nothing while it has room
+function limitTip<TData>(table: Table<TData>): string | undefined {
+  const meta = table.options.meta;
+  if (!meta) return undefined;
+  const ticked = Object.values(table.getState().rowSelection).filter(Boolean).length;
+  if (ticked < meta.selectionLimit) return undefined;
+  return `Up to ${meta.selectionLimit} ${meta.plural.toLowerCase()} can be selected at once. Untick some, or narrow the filters.`;
+}
+
 export function getSelectionColumn<TData>(): ColumnDef<TData, unknown> {
   return {
     id: 'select',
@@ -26,11 +35,12 @@ export function getSelectionColumn<TData>(): ColumnDef<TData, unknown> {
         aria-label="Select all"
       />
     ),
-    cell: ({ row }: CellContext<TData, unknown>) => (
+    cell: ({ row, table }: CellContext<TData, unknown>) => (
       <Checkbox
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(!!value)}
         disabled={!row.getCanSelect()}
+        disabledTip={limitTip(table)}
         aria-label="Select row"
       />
     ),

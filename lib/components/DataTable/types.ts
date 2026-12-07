@@ -30,24 +30,16 @@ export interface DataTableSearchConfig {
   searchAll?: boolean;
 }
 
-// What a table has selected: the rows ticked by id (kept across pages), or — once "Select all N matching" is used — every
-// row its filters match except the ones unticked since
+// What a table has selected: the rows ticked by id, kept across pages, up to the selection limit
 export interface DataTableSelection<TData = unknown> {
-  allMatching: boolean;
-  // The ticked rows' ids while not selecting all matching
+  // The ticked rows' ids
   ids: string[];
-  // The ticked rows themselves, from whichever page they were ticked on; none while selecting all matching, whose rows
-  // on other pages were never loaded
+  // The ticked rows themselves, from whichever page they were ticked on
   rows: TData[];
-  // The rows unticked while selecting all matching
-  excludedIds: string[];
-  // How many rows are selected, across pages
+  // How many rows are ticked, across pages
   count: number;
-  // How many rows the filters match that can be selected — what "Select all N matching" selects
-  matchingCount: number;
-  // Whether the table offers "Select all N matching" (useDataTable's enableSelectAllMatching)
-  canSelectAllMatching: boolean;
-  selectAllMatching: () => void;
+  // The most rows that can be ticked (useDataTable's selectionLimit)
+  limit: number;
   clear: () => void;
 }
 
@@ -72,6 +64,8 @@ export interface DataTableMeta {
   slug: string;
   singular: string;
   plural: string;
+  // The most rows that can be ticked
+  selectionLimit: number;
   lockedColumnSizing: boolean;
   toggleLockColumnSizing: () => void;
   filterOrder: string[];

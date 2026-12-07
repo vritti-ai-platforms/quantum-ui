@@ -1,10 +1,14 @@
 import type { Table } from '@tanstack/react-table';
 import { Download } from 'lucide-react';
 import { cn } from '../../../../shadcn/utils';
+import { formatNumber } from '../../../utils/format';
+import { getLocale } from '../../../utils/locale';
 import { Button } from '../../Button';
 import { DropdownMenu } from '../../DropdownMenu';
+import { Progress } from '../../Progress';
 import type { DataTableSelection, ImportExportConfig } from '../types';
 import { exportSelectedRows } from '../utils';
+import { DataTableSelectionActions } from './DataTableSelectionActions';
 
 interface DataTableSelectionBarProps<TData> {
   table: Table<TData>;
@@ -16,10 +20,16 @@ interface DataTableSelectionBarProps<TData> {
   exportLockTip?: string;
 }
 
-// All matching rows span pages that were never loaded here, so only a selection of ticked rows exports
-const ALL_MATCHING_EXPORT_TIP = 'All matching rows are not loaded here — tick the rows to export instead';
+const EXPORT_FORMATS = [
+  { id: 'csv', label: 'CSV (.csv)' },
+  { id: 'xlsx', label: 'Excel (.xlsx)' },
+  { id: 'xls', label: 'Excel 97-2004 (.xls)' },
+  { id: 'ods', label: 'OpenDocument (.ods)' },
+  { id: 'tsv', label: 'TSV (.tsv)' },
+] as const;
 
-// Renders a selection info bar showing selected row count with export and clear actions
+// One line over the table while rows are selected: the count against the selection limit, then the actions, which
+// overflow into More instead of wrapping
 export function DataTableSelectionBar<TData>({
   table,
   selection,
@@ -30,15 +40,10 @@ export function DataTableSelectionBar<TData>({
   exportLockTip,
 }: DataTableSelectionBarProps<TData>) {
   const meta = table.options.meta;
-  const count = selection.count;
-  // "Select all N matching" once the whole page is ticked and the filters match more than it holds
-  const offersAllMatching =
-    selection.canSelectAllMatching &&
-    !selection.allMatching &&
-    table.getIsAllPageRowsSelected() &&
-    selection.matchingCount > count;
-  const singular = meta?.singular ?? 'row';
-  const plural = meta?.plural ?? 'rows';
+  const { count, limit } = selection;
+  const localeTag = getLocale() ?? 'en-US';
+  const number = (value: number) => formatNumber(value, { localeTag }).primary;
+  const full = count >= limit;
 
   if (count === 0) return null;
 
@@ -59,78 +64,53 @@ export function DataTableSelectionBar<TData>({
     filename: meta?.slug ?? 'export',
   };
 
+  const exportAction = exportHidden ? undefined : exportLockTip ? (
+    <Button
+      variant="outline"
+      size="sm"
+      className="h-8 text-sm"
+      disabled
+      disabledTip={exportLockTip}
+      startAdornment={<Download className="h-4 w-4" />}
+    >
+      Export
+    </Button>
+  ) : (
+    <DropdownMenu
+      trigger={{ label: 'Export', variant: 'outline' as const, icon: Download, className: 'h-8 text-sm' }}
+      items={EXPORT_FORMATS.map((format) => ({
+        type: 'item' as const,
+        id: format.id,
+        label: format.label,
+        onClick: () => exportSelectedRows(selection.rows, exportConfig, format.id),
+      }))}
+    />
+  );
+
   return (
-    <div className={cn('flex items-center gap-2 px-4 py-3 border-b', className)}>
-      <span className="text-sm font-medium mr-2">
-        {selection.allMatching ? 'All ' : ''}
-        {count} {count === 1 ? singular : plural} selected
-      </span>
-      {offersAllMatching && (
-        <Button variant="link" size="sm" className="h-8 px-1" onClick={selection.selectAllMatching}>
-          Select all {selection.matchingCount} matching
+    <div className={cn('flex items-center gap-2 border-b px-4 py-3', className)}>
+      <div className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-sm">
+        <span className="shrink-0 font-medium">
+          <span className="font-mono tabular-nums">{number(count)}</span>
+          <span className="font-normal text-muted-foreground"> / {number(limit)}</span> selected
+        </span>
+        <Progress
+          aria-label="Selection limit used"
+          value={Math.min(100, (count / limit) * 100)}
+          variant={full ? 'destructive' : 'default'}
+          className="h-1 w-14 shrink-0"
+        />
+        {full && <span className="shrink-0 text-muted-foreground">· limit reached</span>}
+        <Button
+          variant="link"
+          size="sm"
+          className="h-8 shrink-0 px-1 font-normal text-muted-foreground"
+          onClick={selection.clear}
+        >
+          Clear
         </Button>
-      )}
-      {selection.allMatching && (
-        <Button variant="link" size="sm" className="h-8 px-1" onClick={selection.clear}>
-          Clear selection
-        </Button>
-      )}
-      {children}
-      <div className="ml-auto flex items-center gap-2">
-        {exportHidden ? null : exportLockTip || selection.allMatching ? (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-8 text-sm"
-            disabled
-            disabledTip={exportLockTip ?? ALL_MATCHING_EXPORT_TIP}
-            startAdornment={<Download className="h-4 w-4" />}
-          >
-            Export Selected
-          </Button>
-        ) : (
-          <DropdownMenu
-            trigger={{
-              label: 'Export Selected',
-              variant: 'outline' as const,
-              icon: Download,
-              className: 'h-8 text-sm',
-            }}
-            items={[
-              {
-                type: 'item' as const,
-                id: 'csv',
-                label: 'CSV (.csv)',
-                onClick: () => exportSelectedRows(selection.rows, exportConfig, 'csv'),
-              },
-              {
-                type: 'item' as const,
-                id: 'xlsx',
-                label: 'Excel (.xlsx)',
-                onClick: () => exportSelectedRows(selection.rows, exportConfig, 'xlsx'),
-              },
-              {
-                type: 'item' as const,
-                id: 'xls',
-                label: 'Excel 97-2004 (.xls)',
-                onClick: () => exportSelectedRows(selection.rows, exportConfig, 'xls'),
-              },
-              {
-                type: 'item' as const,
-                id: 'ods',
-                label: 'OpenDocument (.ods)',
-                onClick: () => exportSelectedRows(selection.rows, exportConfig, 'ods'),
-              },
-              {
-                type: 'item' as const,
-                id: 'tsv',
-                label: 'TSV (.tsv)',
-                onClick: () => exportSelectedRows(selection.rows, exportConfig, 'tsv'),
-              },
-            ]}
-          />
-        )}
       </div>
+      <DataTableSelectionActions trailing={exportAction}>{children}</DataTableSelectionActions>
     </div>
   );
 }

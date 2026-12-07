@@ -9,6 +9,7 @@ import { bindFilters, filterLabel, filterName } from '../../../utils/bindFilters
 import { Button } from '../../Button';
 import { SortableItem, SortableList } from '../../Sortable';
 import { useDataTableStore } from '../store/store';
+import { DataTableOverflowRow, type OverflowItem } from './DataTableOverflowRow';
 
 // Extracts id and label from a ReactNode's props
 function getFilterProps(node: React.ReactNode): { id: string; label: string } | null {
@@ -72,6 +73,7 @@ function SortableFilterItem({
 
 // Stable fallback for selectors when slug is missing
 const NO_FILTERS: FilterCondition[] = [];
+const ignoreChange = () => {};
 
 // Renders the active filter bar with ordered/visible filters and a settings popover
 export function DataTableFilters<TData>({ filters, table }: DataTableFiltersProps<TData>) {
@@ -127,6 +129,14 @@ export function DataTableFilters<TData>({ filters, table }: DataTableFiltersProp
   const hasResetChanges = !deepEqual(toFilterMap(activeFilters), toFilterMap(resetFilters));
   const hiddenFilterCount = filterEntries.filter((f) => meta.filterVisibility[f.id] === false).length;
 
+  // The filters on one line, those that do not fit in More; each is measured through a copy that changes nothing
+  const filterItems: OverflowItem[] = visibleFilters.map((f) => ({
+    key: f.id,
+    node: bindFilters(f.node, { conditions: activeFilters, onChange: meta.setFilter }),
+    measure: bindFilters(f.node, { conditions: activeFilters, onChange: ignoreChange }),
+    active: activeFilters.some((condition) => condition.field === f.id),
+  }));
+
   const sortableItems = effectiveOrder
     .map((s) => {
       const filter = filterMap.get(s);
@@ -135,19 +145,18 @@ export function DataTableFilters<TData>({ filters, table }: DataTableFiltersProp
     .filter((item): item is { id: string; label: string } => item !== null);
 
   return (
-    <div className="flex items-center gap-2 px-4 py-3 border-b flex-wrap">
-      <div className="flex items-center gap-2 flex-1 flex-wrap">
-        {visibleFilters.map((f) => (
-          <span key={f.id}>{bindFilters(f.node, { conditions: activeFilters, onChange: meta.setFilter })}</span>
-        ))}
-        {hasResetChanges && (
-          <div className="flex items-center gap-2 ml-auto">
-            <Button variant="ghost" size="sm" onClick={handleReset}>
-              Reset
-            </Button>
-          </div>
-        )}
-      </div>
+    <div className="flex items-center gap-2 px-4 py-3 border-b">
+      <DataTableOverflowRow
+        items={filterItems}
+        justify="start"
+        // In More the chips stack at one width, the label taking the room so every chevron lines up on the right
+        moreClassName="min-w-60 gap-2 p-2 [&>div>*]:w-full [&_button[aria-haspopup]]:w-full [&_.truncate]:flex-1 [&_.truncate]:text-left"
+      />
+      {hasResetChanges && (
+        <Button variant="ghost" size="sm" className="shrink-0" onClick={handleReset}>
+          Reset
+        </Button>
+      )}
 
       {/* Settings popover */}
       <div className="relative">
