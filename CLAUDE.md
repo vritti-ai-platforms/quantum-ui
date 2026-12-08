@@ -309,6 +309,18 @@ const dialog = useDialog();
 // dialog.isOpen    — current state
 ```
 
+### `useDialogLink` + `dialogLink`
+Opens a page's dialog when the user arrives through a link, once, with prefilled values. `dialogLink(flag, values, extra?)`
+builds the query string; `useDialogLink(handle, flag, { keys, enabled })` opens `handle`, returns `{ prefill }` (empty
+again once it closes) and removes the flag and `keys` from the URL with `replace`. The pure parts (`dialogLink`,
+`takeDialogLink`) live in `lib/utils/dialogLink.ts` with tests.
+
+```typescript
+import { dialogLink, useDialog, useDialogLink } from '@vritti/quantum-ui/hooks';
+navigate(`${targetPagePath}${dialogLink('newQuotation', { supplierId })}`); // the target page's path, never hard-coded
+const { prefill } = useDialogLink(createDialog, 'newQuotation', { keys: ['supplierId'], enabled: canAdd });
+```
+
 ### `useSlugParams`
 Reads the `:slug` route param (format: `name~uuid`) and returns `{ name, id }`.
 
@@ -386,6 +398,8 @@ The DropdownMenu tracks `activeDialogId` internally and renders all dialog-type 
 - **Stale values heal themselves**: a `SelectFilter` drops a held value its endpoint no longer returns (deleted, or no
   longer offered for its params) once the `values=` lookup has succeeded — `useSelect().missingValues`. A context default
   or `selectFirst` then fills the gap. Works the same in table panel filters, DataTable context bars and `<ContextBar>`.
+- **`useSelect` is internal** to `Select` / `SelectFilter` and is not exported. A form that needs the option a select
+  holds (its additionals) passes a `useContextState()` instance as the select's `context` and reads `selectedOption`.
 - **Types**: conditions (`FilterCondition`, operators, `SortCondition`, `SearchState`) live in `types/conditions`; a
   table's saved state (`TableState`, `TableFilters`, `DensityType`, `EMPTY_TABLE_STATE`) in `types/table-state`.
 

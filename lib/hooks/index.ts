@@ -1,8 +1,10 @@
+export { type DialogLinkValues, dialogLink } from '../utils/dialogLink';
 export type { UseBarcodeScannerOptions, UseBarcodeScannerResult } from './useBarcodeScanner';
 export { useBarcodeScanner } from './useBarcodeScanner';
 export { useCategoricalColors } from './useCategoricalColors';
 export { type ConfirmOptions, useConfirm } from './useConfirm';
 export { type DialogHandle, useDialog } from './useDialog';
+export { type UseDialogLinkOptions, useDialogLink } from './useDialogLink';
 export { type Formatters, type UseFormattersOptions, useFormatters } from './useFormatters';
 export { useIsMobile } from './useIsMobile';
 export { useLocale } from './useLocale';

@@ -10,8 +10,6 @@ export type {
 export { SingleSelect } from './components/SingleSelect/SingleSelect';
 export type { SingleSelectFilterProps } from './components/SingleSelect/SingleSelectFilter';
 export { SingleSelectFilter } from './components/SingleSelect/SingleSelectFilter';
-export type { UseSelectProps, UseSelectReturn } from './hooks/useSelect';
-export { useSelect } from './hooks/useSelect';
 export type { SelectProps } from './Select';
 export { Select } from './Select';
 export type { SelectFilterProps } from './SelectFilter';
