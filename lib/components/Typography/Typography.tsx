@@ -26,6 +26,9 @@ export interface TypographyProps {
   align?: 'left' | 'center' | 'right' | 'justify';
 
   className?: string;
+
+  // Native tooltip text on the element
+  title?: string;
 }
 
 const variantMap = {

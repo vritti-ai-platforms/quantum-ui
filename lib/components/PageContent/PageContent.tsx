@@ -1,8 +1,26 @@
 import type React from 'react';
 import { cn } from '../../../shadcn/utils';
+import { useMeasuredHeight } from '../../hooks/useMeasuredHeight';
+import { STEP_PROGRESS_HEIGHT } from '../StepProgressIndicator/constants';
+
+export type PageContentMode = 'page' | 'compact' | 'stepper';
+
+// Viewport px each mode leaves for the page chrome above the box
+export const PAGE_CONTENT_OFFSETS: Readonly<Record<Exclude<PageContentMode, 'stepper'>, number>> = {
+  page: 220,
+  // Assumes an expanded StepProgressIndicator sits between the page header and the box with a gap-6 (24px) between them
+  compact: 220 + STEP_PROGRESS_HEIGHT.expanded + 24,
+};
 
 export interface PageContentProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
+  // Px taken off 100vh for the box's height; wins over mode
+  offset?: number;
+  // Named offset: page (220) or compact (page + an expanded step bar and its gap); stepper measures where the box starts
+  // and ends it at the bottom of the window, whatever sits above it
+  mode?: PageContentMode;
+  // Px left under a measured box; 24 by default. A measured box never gets shorter than 320px (useMeasuredHeight)
+  bottomGap?: number;
 }
 
 export interface SidePanelListItemProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -64,11 +82,24 @@ export function SidePanelListItem({ active = false, className, type = 'button', 
 }
 
 // A bordered container that fills available viewport height, used for split-panel layouts.
-export function PageContent({ children, className, ...props }: PageContentProps) {
+export function PageContent({
+  children,
+  className,
+  offset,
+  mode = 'page',
+  bottomGap = 24,
+  ...props
+}: PageContentProps) {
+  const isMeasured = mode === 'stepper' && offset === undefined;
+  const measured = useMeasuredHeight<HTMLDivElement>({ enabled: isMeasured, bottomGap });
+  const resolvedOffset = offset ?? PAGE_CONTENT_OFFSETS[mode === 'stepper' ? 'page' : mode];
   return (
     <div
+      ref={measured.ref}
       className={cn('flex w-full overflow-hidden rounded-xl border bg-background', className)}
-      style={{ height: 'calc(100vh - 220px)' }}
+      style={{
+        height: isMeasured && measured.height !== undefined ? measured.height : `calc(100vh - ${resolvedOffset}px)`,
+      }}
       {...props}
     >
       {children}

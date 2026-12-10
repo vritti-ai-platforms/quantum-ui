@@ -142,6 +142,9 @@ export interface DataTableProps<TData> {
   enableViews?: boolean;
   importExport?: ImportExportConfig<TData>;
   mode?: DataTableMode;
+  /** Px left between a measured table box (`mode="stepper"`) and the window's bottom; 24 by default. The box never gets
+   * shorter than 320px, so a table with content below it stays usable */
+  bottomGap?: number;
   permission?: string;
   onRowClick?: (row: TData) => void;
   selectedRowId?: string | null;

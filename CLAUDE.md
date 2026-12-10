@@ -331,6 +331,44 @@ const { name, id } = useSlugParams(); // id = UUID for API calls
 
 Route param must be named `:slug`. Build slugs with `buildSlug` from `@vritti/quantum-ui/slug`.
 
+### `useMeasuredHeight`
+Sizes a box to end `bottomGap` px above the window's bottom, measured from where the box starts — whatever sits above
+it. Re-measures on window resize and when anything above the box resizes (it observes the box's ancestors and their
+previous siblings: a header step bar collapsing, an alert appearing). A ResizeObserver's update paints a frame late, so
+a component that animates its own size calls `announceLayoutAnimation(element, durationMs)` (event
+`LAYOUT_ANIMATION_EVENT`); every measured box after it in the page then re-measures on motion's frame loop and commits
+before the frame paints, for the duration plus 100ms (PageHeader's stepper does this). Never returns less than `minHeight` (320), so a
+box with content below it stays usable and the page scrolls. `height` is `undefined` until measured or while disabled —
+fall back to a fixed height then. Used by `PageContent mode="stepper"`, `DataTable mode="stepper"` and
+`DataTableSkeleton mode="stepper"`.
+
+```typescript
+import { useMeasuredHeight } from '@vritti/quantum-ui/hooks';
+const box = useMeasuredHeight<HTMLDivElement>({ enabled, bottomGap: 24, minHeight: 320 });
+<div ref={box.ref} style={{ height: box.height ?? 'calc(100vh - 355px)' }} />
+```
+
+---
+
+## PageHeader — the `stepper`
+
+`PageHeader` takes a step bar: `stepper={{ steps, currentStep, progress?, selectedStep?, isStepClickable?, onStepClick? }}`
+(`StepProgressStepsProps`). Expanded, the full bar sits 24px under the header row; collapsed, the compact row
+(dots, label, "Step n of m", partial `progress` on the current segment) replaces the description, which moves to the
+title's `title` tooltip. Collapse / expand is a size animation like the sidebar's (`STEPPER_ANIMATION_MS`, 200ms; zero
+under reduced motion): the description and bar fade and slide out while the compact row comes in, and the reverse.
+Resting the pointer on the compact row for `STEPPER_PEEK_OPEN_DELAY_MS` (120ms) expands it in layout, not as an overlay;
+leaving the row / description / bar for `STEPPER_PEEK_CLOSE_DELAY_MS` (200ms) collapses it. Keyboard focus on a compact
+step expands it and moves focus to the same step in the bar; Escape or focus leaving collapses it. Touch never peeks.
+A peek never calls `onStepperModeChange`; the toggle's `aria-expanded` follows the pinned mode.
+The toggle is the last item of the actions area; only it changes the mode (`stepperMode` + `onStepperModeChange`, or
+`defaultStepperMode`). `stepperCollapsible={false}` drops the toggle and keeps the bar expanded (wizards), unanimated. The bar
+scrolls sideways by itself on narrow screens. Without `stepper` the header renders exactly as before. Content under it
+that must reach the window's bottom uses `PageContent mode="stepper"` / `DataTable mode="stepper"`, which measure, and
+the loading state uses `PageHeaderSkeleton showStepper` (`stepperMode="collapsed"`, `stepperSteps`,
+`stepperCollapsible`). The step pieces both `PageHeader` and `StepProgressIndicator` draw live in
+`StepProgressIndicator/StepProgressParts.tsx` and are internal.
+
 ---
 
 ## DropdownMenu — `dialog` item type

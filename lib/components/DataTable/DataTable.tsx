@@ -7,6 +7,7 @@ import { Separator } from '../../../shadcn/shadcnSeparator';
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../shadcn/shadcnTable';
 import { cn } from '../../../shadcn/utils';
 import { useDialog } from '../../hooks/useDialog';
+import { useMeasuredHeight } from '../../hooks/useMeasuredHeight';
 import type { FilterCondition } from '../../types/conditions';
 import { EMPTY_TABLE_STATE } from '../../types/table-state';
 import { axios } from '../../utils/axios';
@@ -27,7 +28,7 @@ import { DataTableSelectionBar } from './components/DataTableSelectionBar';
 import { DataTableViewOptions } from './components/DataTableViewOptions';
 import { DataTableViewsMenu } from './components/DataTableViewsMenu';
 import { DataTableViewTabs } from './components/DataTableViewTabs';
-import { DATA_TABLE_MODE_HEIGHTS } from './modes';
+import { dataTableModeHeight, hidesSinglePagePagination, isMeasuredMode } from './modes';
 import { useDataTableStore } from './store/store';
 import type { DataTableProps, DensityType, SearchState } from './types';
 import { downloadBlob } from './utils';
@@ -94,12 +95,15 @@ export function DataTable<TData>({
   enableViews = true,
   importExport,
   mode = 'page',
+  bottomGap = 24,
   onRowClick,
   selectedRowId,
   permission,
 }: DataTableProps<TData>) {
   const { table, isLoading: isLoadingProp, isFetching, isSyncing, isError, error, refetch, selection } = instance;
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // stepper mode ends the table box bottomGap above the window's bottom, however tall what sits above it is
+  const measuredBox = useMeasuredHeight<HTMLDivElement>({ enabled: isMeasuredMode(mode), bottomGap });
   const importDialog = useDialog();
 
   // Header and body are separate scroll regions so the vertical scrollbar starts BELOW the header
@@ -292,8 +296,10 @@ export function DataTable<TData>({
     );
   }
 
+  const isFill = mode === 'fill';
+
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div className={cn('flex flex-col gap-2', isFill && 'h-full min-h-0', className)}>
       {/* Toolbar */}
       {showToolbar && (
         <div className="flex items-center gap-4">
@@ -418,8 +424,9 @@ export function DataTable<TData>({
       )}
       {/* Table container — flex column, fills remaining space */}
       <div
-        className="relative border rounded-lg overflow-hidden flex flex-col"
-        style={{ height: DATA_TABLE_MODE_HEIGHTS[mode] }}
+        ref={measuredBox.ref}
+        className={cn('relative border rounded-lg overflow-hidden flex flex-col', isFill && 'min-h-0 flex-1')}
+        style={{ height: measuredBox.height ?? dataTableModeHeight(mode) }}
       >
         {/* Refetch in flight, or a change waiting on one: previous rows stay, a thin bar runs along the top edge */}
         {(isFetching || isSyncing) && !isLoading && (
@@ -694,8 +701,8 @@ export function DataTable<TData>({
         </div>
       </div>
 
-      {/* Pagination — hidden in compact mode when all rows fit on one page */}
-      {(mode !== 'compact' || table.getRowCount() > (table.getState().pagination?.pageSize ?? 20)) && (
+      {/* Pagination — hidden in compact and fill modes when all rows fit on one page */}
+      {(!hidesSinglePagePagination(mode) || table.getRowCount() > (table.getState().pagination?.pageSize ?? 20)) && (
         <DataTablePagination table={table} />
       )}
 

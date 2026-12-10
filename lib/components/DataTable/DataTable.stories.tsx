@@ -8,6 +8,7 @@ import { filter } from '../../utils/filter';
 import { isoTodayDate } from '../../utils/timezone';
 import { Button } from '../Button';
 import { DateFilter } from '../DateFilter';
+import { PageHeader } from '../PageHeader';
 import { SelectFilter } from '../Select';
 import { ValueFilter } from '../ValueFilter';
 import { RowActions } from './components/RowActions';
@@ -267,6 +268,57 @@ function ScrollBehaviorStory() {
 
 export const ScrollBehavior: Story = {
   render: () => <ScrollBehaviorStory />,
+};
+
+// mode="fill" sizes from its parent: the table takes the 480px box, the body scrolls inside, pagination sits at the foot
+function FillModeStory() {
+  const fillTable = useDataTable({
+    columns: wideColumns,
+    slug: 'story-fill',
+    label: 'Payments',
+    query: { data: { result: tallData, count: tallData.length } },
+  });
+  return (
+    <div className="flex h-[480px] flex-col rounded-xl border p-4">
+      <DataTable table={fillTable} mode="fill" enableViews={false} />
+    </div>
+  );
+}
+
+export const FillMode: Story = {
+  render: () => <FillModeStory />,
+};
+
+// mode="stepper" measures where the table box starts and ends it 24px above the window's bottom: collapsing the
+// header's step bar gives the rows the room it frees, with no fixed offset to keep in step
+function StepperModeStory() {
+  const stepperTable = useDataTable({
+    columns: wideColumns,
+    slug: 'story-stepper',
+    label: 'Payments',
+    query: { data: { result: tallData, count: tallData.length } },
+  });
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title="SO-1001"
+        description="Online · Placed 10 Dec"
+        stepper={{
+          steps: ['Unfulfilled', 'Packing', 'Shipment pending', 'Fulfilled'].map((label) => ({
+            label,
+            icon: <Eye className="size-4" />,
+          })),
+          currentStep: 2,
+        }}
+      />
+      <DataTable table={stepperTable} mode="stepper" enableViews={false} />
+    </div>
+  );
+}
+
+export const StepperMode: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => <StepperModeStory />,
 };
 
 // ─── Live filters + context bar ───
