@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '../Card';
 import { Skeleton } from '../Skeleton';
 import { CHART_SERIES_COLORS } from './colorSeries';
 import type { ChartInstance, ChartSelection, ChartSeries } from './types';
+import { undrawnNames } from './utils';
 
 interface ChartKeyProps<TSelection extends ChartSelection> {
   chart: ChartInstance<TSelection>;
@@ -25,7 +26,7 @@ export function ChartKey<TSelection extends ChartSelection>({
   detail,
 }: ChartKeyProps<TSelection>) {
   const series = chart.view?.series ?? [];
-  const hiddenSeries = chart.view?.hiddenSeries ?? 0;
+  const undrawnSeries = chart.view?.undrawnSeries ?? [];
   if (!chart.isLoading && series.length === 0) return null;
 
   return (
@@ -65,10 +66,10 @@ export function ChartKey<TSelection extends ChartSelection>({
                 </li>
               ))}
         </ul>
-        {!chart.isLoading && hiddenSeries > 0 && (
+        {!chart.isLoading && undrawnSeries.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            {pluralize('more series', hiddenSeries, true)} not drawn — the chart draws up to{' '}
-            {CHART_SERIES_COLORS.length} at once. Narrow the filters to see the rest.
+            Not drawn: {undrawnNames(undrawnSeries.map((entry) => entry.label))}. The chart draws up to{' '}
+            {pluralize('series', CHART_SERIES_COLORS.length, true)} at once; narrow the filters to see the rest.
           </p>
         )}
       </CardContent>

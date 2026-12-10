@@ -60,11 +60,12 @@ export function useChart<TData, TSelection extends ChartSelection, TError = unkn
   const view = useMemo((): ChartView<TSelection> | null => {
     if (!selection) return null;
     const series = colorSeries(selection.series, slots.current);
+    const drawn = new Set(series.map((entry) => entry.id));
     return {
       ...selection,
       series,
       config: chartConfigOf(series),
-      hiddenSeries: selection.series.length - series.length,
+      undrawnSeries: selection.series.filter((entry) => !drawn.has(entry.id)),
     };
   }, [selection]);
 

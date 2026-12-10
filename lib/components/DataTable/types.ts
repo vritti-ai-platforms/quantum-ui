@@ -8,6 +8,8 @@ export type { ColumnDef } from '@tanstack/react-table';
 declare module '@tanstack/react-table' {
   interface ColumnMeta<TData extends RowData, TValue> {
     grow?: boolean;
+    // Starts the column hidden; the user shows it from the column settings, and the saved state keeps their choice
+    hidden?: boolean;
     // Names a column whose header renders a node, for the column settings and export
     label?: string;
   }

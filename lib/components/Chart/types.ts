@@ -18,11 +18,12 @@ export interface ChartSelection<TSeries extends ChartSeriesInput = ChartSeriesIn
   series: TSeries[];
 }
 
-// The selection with each drawn series coloured, the chart config built from them, and how many did not fit
+// The selection with each drawn series coloured, the chart config built from them, and the series that did not fit
 export type ChartView<TSelection extends ChartSelection> = Omit<TSelection, 'series'> & {
   series: ChartSeries<TSelection['series'][number]>[];
   config: ChartConfig;
-  hiddenSeries: number;
+  /** The series past the palette, left out of the chart, in the selection's order */
+  undrawnSeries: TSelection['series'][number][];
 };
 
 export interface ChartInstance<TSelection extends ChartSelection = ChartSelection> {

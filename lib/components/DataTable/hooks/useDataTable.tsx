@@ -74,6 +74,16 @@ function leafColumnIds<TData>(columns: ColumnDef<TData, unknown>[]): string[] {
   });
 }
 
+// The columns that start hidden, as a visibility the saved state's own choices override
+function hiddenByDefault<TData>(columns: ColumnDef<TData, unknown>[]): Record<string, boolean> {
+  return Object.fromEntries(
+    columns.flatMap((column): [string, boolean][] => {
+      if ('columns' in column && column.columns) return Object.entries(hiddenByDefault(column.columns));
+      return column.meta?.hidden ? leafColumnIds([column]).map((id) => [id, false]) : [];
+    }),
+  );
+}
+
 // A saved column order that predates a column: the new one goes after its neighbour in the definitions (TanStack would
 // put it last, past the actions and outside its group) and columns no longer defined drop out
 function withDefinedColumns(savedOrder: string[], definedIds: string[]): string[] {
@@ -190,8 +200,12 @@ export function useDataTable<TData>({
   const isAwaitingDefaults = isAwaitingReset || (echoedContext != null && !hasEveryDefault(echoedContext, defaults));
 
   // Column state — defaults come from EMPTY_TABLE_STATE via useTableSlice and loadViewState merge
-  const { columnVisibility, columnSizing, columnPinning, lockedColumnSizing } = activeState;
+  const { columnSizing, columnPinning, lockedColumnSizing } = activeState;
   const definedIds = useMemo(() => leafColumnIds(columns), [columns]);
+  const columnVisibility = useMemo(
+    () => ({ ...hiddenByDefault(columns), ...activeState.columnVisibility }),
+    [columns, activeState.columnVisibility],
+  );
   const columnOrder = useMemo(
     () => withDefinedColumns(activeState.columnOrder, definedIds),
     [activeState.columnOrder, definedIds],
@@ -340,7 +354,7 @@ export function useDataTable<TData>({
       setPagination({ limit: newVal.pageSize, offset: newVal.pageIndex * newVal.pageSize });
     },
     onColumnVisibilityChange: (updater) => {
-      const current = activeState.columnVisibility;
+      const current = columnVisibility;
       const newVal = typeof updater === 'function' ? updater(current) : updater;
       updateActiveState((prev) => ({ ...prev, columnVisibility: newVal }));
     },
