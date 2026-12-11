@@ -317,7 +317,7 @@ export function StepPeekOverlay({
         <motion.div
           key="peek"
           className={cn(
-            'absolute -inset-x-3 -top-2 z-30 rounded-lg border bg-background px-3 pt-2 pb-3 shadow-lg',
+            'absolute -inset-x-3 -top-2 z-30 rounded-lg border bg-popover px-3 pt-2 pb-3 shadow-lg',
             className,
           )}
           initial={{ opacity: 0, y: reduceMotion ? 0 : -4 }}
