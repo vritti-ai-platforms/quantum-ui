@@ -62,17 +62,17 @@ export const Typography: React.FC<TypographyProps> = ({
   const getVariantClasses = () => {
     switch (variant) {
       case 'h1':
-        return 'scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl';
+        return 'scroll-m-20 text-3xl font-semibold tracking-tight';
       case 'h2':
-        return 'scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0';
+        return 'scroll-m-20 border-b pb-2 text-2xl font-semibold tracking-tight first:mt-0';
       case 'h3':
-        return 'scroll-m-20 text-2xl font-semibold tracking-tight';
-      case 'h4':
         return 'scroll-m-20 text-xl font-semibold tracking-tight';
-      case 'h5':
+      case 'h4':
         return 'scroll-m-20 text-lg font-semibold tracking-tight';
-      case 'h6':
+      case 'h5':
         return 'scroll-m-20 text-base font-semibold tracking-tight';
+      case 'h6':
+        return 'scroll-m-20 text-sm font-semibold tracking-tight';
       case 'body1':
         return 'leading-7';
       case 'body2':
@@ -99,7 +99,7 @@ export const Typography: React.FC<TypographyProps> = ({
   const getIntentClasses = () => {
     switch (intent) {
       case 'primary':
-        return 'text-primary';
+        return 'text-primary-ink';
       case 'secondary':
         return 'text-secondary-foreground';
       case 'muted':

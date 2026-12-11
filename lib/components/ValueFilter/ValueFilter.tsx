@@ -148,10 +148,10 @@ export const ValueFilter: React.FC<ValueFilterProps> = ({
           className={cn(
             isContext
               ? CONTEXT_ANCHOR_CLASS
-              : 'inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              : 'inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50',
             !isContext &&
               (hasValue
-                ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
+                ? 'border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20'
                 : 'border-input bg-transparent hover:bg-accent hover:text-accent-foreground'),
             className,
           )}

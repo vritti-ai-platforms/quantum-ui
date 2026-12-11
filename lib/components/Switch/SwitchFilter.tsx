@@ -29,7 +29,7 @@ export interface SwitchFilterProps {
 
 // The filter-mode chip, matching the rest of the filter family
 const FILTER_CHIP_CLASS =
-  'inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm whitespace-nowrap shadow-xs outline-none transition-colors';
+  'inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-colors';
 
 // The whole control is the switch's label, so it takes the switch's focus ring and disabled look
 const LABEL_STATE_CLASS =
@@ -83,7 +83,7 @@ export const SwitchFilter: React.FC<SwitchFilterProps> = ({
         LABEL_STATE_CLASS,
         !isContext &&
           (checked
-            ? 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
+            ? 'border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20'
             : 'border-input bg-transparent hover:bg-accent hover:text-accent-foreground'),
         className,
       )}
@@ -100,10 +100,7 @@ export const SwitchFilter: React.FC<SwitchFilterProps> = ({
           checked={checked}
           onCheckedChange={handleCheckedChange}
           disabled={isDisabled}
-          className={cn(
-            'focus-visible:border-transparent focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-100',
-            !isContext && 'data-[state=checked]:bg-primary-foreground/30',
-          )}
+          className="focus-visible:border-transparent focus-visible:ring-0 disabled:cursor-not-allowed disabled:opacity-100"
         />
       )}
     </label>,

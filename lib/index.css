@@ -47,6 +47,8 @@
   --popover-foreground: oklch(0.2302 0.0547 256.1829);
   --primary: oklch(0.535 0.185 257);
   --primary-foreground: oklch(1 0 0);
+  /* Primary as text — links, icons, tinted chips: deeper than the fill so it keeps AA on every surface and tint */
+  --primary-ink: oklch(0.5 0.17 257);
   --secondary: oklch(0.948 0.012 255);
   --secondary-foreground: oklch(0.27 0.045 256);
   --muted: oklch(0.955 0.009 255);
@@ -161,6 +163,8 @@
   --popover-foreground: oklch(0.9842 0.0034 247.8575);
   --primary: oklch(0.49 0.188 259.8145);
   --primary-foreground: oklch(1 0 0);
+  /* Primary as text: lighter than the fill, which is too deep to read on the dark surfaces */
+  --primary-ink: oklch(0.72 0.125 256);
   --secondary: oklch(0.26 0.011 262);
   --secondary-foreground: oklch(0.9842 0.0034 247.8575);
   --muted: oklch(0.225 0.01 264);
@@ -262,6 +266,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);

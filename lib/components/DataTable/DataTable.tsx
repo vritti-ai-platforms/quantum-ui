@@ -59,7 +59,7 @@ function GroupBracket({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-w-0 items-end gap-2 px-2">
       <span aria-hidden className="h-2 min-w-1 flex-1 rounded-tl-sm border-t border-l border-primary/50" />
-      <span className="min-w-0 truncate pb-0.5 text-xs leading-none font-semibold tracking-wider text-primary uppercase">
+      <span className="min-w-0 truncate pb-0.5 text-xs leading-none font-semibold tracking-wider text-primary-ink uppercase">
         {children}
       </span>
       <span aria-hidden className="h-2 min-w-1 flex-1 rounded-tr-sm border-t border-r border-primary/50" />
@@ -496,7 +496,7 @@ export function DataTable<TData>({
           {/* Header region — never scrolls vertically; mirrors the body's horizontal scroll */}
           <div ref={headerScrollRef} onScroll={syncBodyScroll} className="shrink-0 overflow-hidden">
             <table
-              className="w-full caption-bottom text-sm table-fixed"
+              className="w-full caption-bottom text-sm table-fixed tabular-nums"
               style={{ minWidth: table.getCenterTotalSize() }}
             >
               {columnWidths}
@@ -610,7 +610,7 @@ export function DataTable<TData>({
           >
             {!locked && (isLoading || hasRows) && (
               <table
-                className="w-full caption-bottom text-sm table-fixed"
+                className="w-full caption-bottom text-sm table-fixed tabular-nums"
                 style={{ minWidth: table.getCenterTotalSize() }}
               >
                 {columnWidths}

@@ -8,7 +8,7 @@ export type FilterMode = 'filter' | 'context';
 // A context selector's trigger: quiet and outlined at the toolbar's height, so it reads as the table's frame rather than
 // as a filter narrowing it
 export const CONTEXT_ANCHOR_CLASS =
-  'inline-flex h-9 items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-[color,box-shadow,border-color] hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:border-ring disabled:cursor-not-allowed disabled:opacity-50';
+  'inline-flex h-8 items-center gap-2 rounded-lg border border-input bg-card px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-[color,box-shadow,border-color] hover:bg-accent/40 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-expanded:border-ring disabled:cursor-not-allowed disabled:opacity-50';
 
 // A context control's label: the small uppercase caption before what it holds
 export const ContextAnchorLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (

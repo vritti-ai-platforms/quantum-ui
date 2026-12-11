@@ -13,7 +13,7 @@ const TONES: Record<StatusSwitchTone, { pill: string; label: string; track: stri
   },
   primary: {
     pill: 'border-primary/40 bg-primary/10',
-    label: 'text-primary',
+    label: 'text-primary-ink',
     track: 'data-[state=checked]:bg-primary',
   },
   info: {

@@ -13,7 +13,7 @@ const Toaster = ({ theme, ...props }: ToasterProps) => {
         error: <XCircleIcon className="size-4 text-destructive" />,
         warning: <AlertTriangleIcon className="size-4 text-warning" />,
         info: <InfoIcon className="size-4 text-info" />,
-        loading: <Loader2Icon className="size-4 animate-spin text-primary" />,
+        loading: <Loader2Icon className="size-4 animate-spin text-primary-ink" />,
       }}
       toastOptions={{
         classNames: {

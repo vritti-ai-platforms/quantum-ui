@@ -154,8 +154,8 @@ export const TypographyDemo: Story = {
 
       <Typography variant="body1">
         The king thought long and hard, and finally came up with{' '}
-        <span className="text-primary font-medium underline underline-offset-4">a brilliant plan</span>: he would tax
-        the jokes in the kingdom.
+        <span className="text-primary-ink font-medium underline underline-offset-4">a brilliant plan</span>: he would
+        tax the jokes in the kingdom.
       </Typography>
 
       <Typography variant="blockquote">

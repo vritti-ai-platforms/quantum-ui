@@ -121,7 +121,7 @@ export function Dialog({
                   'flex size-8 shrink-0 items-center justify-center rounded-lg',
                   iconVariant === 'destructive' && 'bg-destructive/10 text-destructive',
                   iconVariant === 'warning' && 'bg-warning/10 text-warning',
-                  (!iconVariant || iconVariant === 'default') && 'bg-primary/10 text-primary',
+                  (!iconVariant || iconVariant === 'default') && 'bg-primary/10 text-primary-ink',
                 )}
               >
                 <Icon className="size-4" />

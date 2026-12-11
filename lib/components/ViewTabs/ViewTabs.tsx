@@ -112,7 +112,7 @@ export const ViewTabs: React.FC<ViewTabsProps> = ({
         className={cn(
           'shrink-0 px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap',
           activeViewId === null
-            ? 'border-primary text-primary'
+            ? 'border-primary text-primary-ink'
             : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border',
         )}
         onClick={() => onActivate(null)}
@@ -152,7 +152,7 @@ export const ViewTabs: React.FC<ViewTabsProps> = ({
                 className={cn(
                   'px-4 py-2 text-sm font-medium transition-colors border-b-2 whitespace-nowrap',
                   activeViewId === view.id
-                    ? 'border-primary text-primary'
+                    ? 'border-primary text-primary-ink'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border',
                 )}
                 onClick={() => onActivate(view.id)}

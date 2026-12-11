@@ -18,7 +18,7 @@ export function DataTableColumnHeader<TData, TValue>({
   const isPinned = column.getIsPinned();
 
   const pinnedBadge = isPinned ? (
-    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary">Pinned</span>
+    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-primary/10 text-primary-ink">Pinned</span>
   ) : null;
 
   if (!column.getCanSort()) {

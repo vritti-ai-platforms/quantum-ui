@@ -160,7 +160,7 @@ function SuccessStep({ result, onClose }: SuccessStepProps) {
         {(result.updated ?? 0) > 0 && (
           <div className="flex items-center gap-2.5">
             <div className="flex items-center justify-center size-8 rounded-lg bg-primary/10">
-              <RefreshCw className="size-4 text-primary" />
+              <RefreshCw className="size-4 text-primary-ink" />
             </div>
             <div>
               <p className="text-xl font-semibold leading-none">{result.updated}</p>

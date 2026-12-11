@@ -96,7 +96,7 @@ export function DataTableSearch({ columns, search, onSearchChange, searchAll, cl
           <Button
             variant="outline"
             size="sm"
-            className={cn('h-9 w-9 p-0', className)}
+            className={cn('size-8 p-0', className)}
             onClick={() => {
               focusOnExpand.current = true;
               setIsExpanded(true);
@@ -113,7 +113,7 @@ export function DataTableSearch({ columns, search, onSearchChange, searchAll, cl
           animate={{ width: 'auto', opacity: 1 }}
           exit={{ width: 36, opacity: 0 }}
           transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-          className={cn('flex items-center border border-input rounded-lg bg-card overflow-hidden h-9', className)}
+          className={cn('flex items-center border border-input rounded-lg bg-card overflow-hidden h-8', className)}
         >
           {/* Column selector */}
           <SingleSelect

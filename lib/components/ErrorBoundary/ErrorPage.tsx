@@ -61,7 +61,7 @@ const ERROR_PAGE_PRESETS: Record<ErrorScreenKey, ErrorPagePreset> = {
   notFound: {
     icon: PackageX,
     iconWrapperClassName: 'bg-primary/10 ring-1 ring-primary/20',
-    iconClassName: 'text-primary',
+    iconClassName: 'text-primary-ink',
     title: 'Not Found',
     description: 'The resource you are looking for does not exist or has been moved.',
     showRetry: false,

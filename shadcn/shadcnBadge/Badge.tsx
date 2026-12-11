@@ -68,7 +68,7 @@ const badgeVariants = cva(
         notice: 'bg-notice text-notice-foreground [a&]:hover:bg-notice/90 focus-visible:ring-notice/20',
         outline: 'border-foreground/25 text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline cursor-pointer',
+        link: 'text-primary-ink underline-offset-4 hover:underline cursor-pointer',
       },
       // A pill, or a rounded rectangle for statuses
       shape: {

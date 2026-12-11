@@ -43,7 +43,7 @@ function SortableColumnItem<TData>({ column }: { column: Column<TData, unknown> 
               onClick={() => column.pin(isPinned ? false : 'left')}
               className={cn(
                 'p-1 rounded-sm hover:bg-accent transition-colors',
-                isPinned ? 'text-primary fill-primary' : 'text-muted-foreground',
+                isPinned ? 'text-primary-ink fill-primary' : 'text-muted-foreground',
               )}
               aria-label={isPinned ? `Unpin ${column.id}` : `Pin ${column.id}`}
             >

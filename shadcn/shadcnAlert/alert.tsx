@@ -15,7 +15,7 @@ const alertVariants = cva(
           'bg-warning/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-warning',
         success:
           'bg-success/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-success',
-        info: 'bg-primary/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-primary',
+        info: 'bg-primary/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-primary-ink',
       },
     },
     defaultVariants: {

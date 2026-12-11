@@ -205,7 +205,7 @@ export const VerificationFlow: Story = {
         <div className="text-center text-sm">
           <button
             type="button"
-            className="text-primary hover:text-primary/80 disabled:opacity-50"
+            className="text-primary-ink hover:text-primary-ink/80 disabled:opacity-50"
             disabled={isVerifying || isVerified}
           >
             Resend code
