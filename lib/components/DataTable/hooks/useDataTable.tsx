@@ -6,6 +6,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FilterCondition } from '../../../types/conditions';
 import type { DensityType, TableState } from '../../../types/table-state';
 import { hasEveryDefault, holdsResetDefaults, readValue, withDefaults } from '../../../utils/conditions';
+import { holdsRolledPresets, withRolledPresets } from '../../DateInput/rangePresets';
 import { DEFAULT_SELECTION_LIMIT, withinSelectionLimit } from '../selectionLimit';
 import { useDataTableStore } from '../store/store';
 import { useTableSlice } from '../store/useTableSlice';
@@ -164,17 +165,21 @@ export function useDataTable<TData>({
   const isReady = loadedSlug === slug || (serverState != null && serverState.state == null);
 
   // When the stored state is shown, each default it lacks is filled in as though the user picked it, so it is saved and
-  // the rows refetched. On the first fill of a visit, a reset-on-open default also replaces the stored value.
+  // the rows refetched. On the first fill of a visit, a reset-on-open default also replaces the stored value. A value
+  // saved with a preset ("this month", "today") is moved on to the days it stands for now, in the context and the panel
   const context = activeState.filters.context;
+  const panel = activeState.filters.panel;
   const openedSlug = useRef<string | null>(null);
   useLayoutEffect(() => {
     if (loadedSlug !== slug) return;
     const isOpening = openedSlug.current !== slug;
     openedSlug.current = slug;
-    const filled = withDefaults(context, defaults, { isOpening, resetOnOpen });
+    const filled = withDefaults(withRolledPresets(context), defaults, { isOpening, resetOnOpen });
     const addedOrReplaced = filled.filter((condition) => !context.includes(condition));
     for (const condition of addedOrReplaced) setContext(condition.field, condition);
-  }, [loadedSlug, slug, defaults, resetOnOpen, context, setContext]);
+    const rolledPanel = withRolledPresets(panel);
+    for (const condition of rolledPanel) if (!panel.includes(condition)) setFilter(condition.field, condition);
+  }, [loadedSlug, slug, defaults, resetOnOpen, context, panel, setContext, setFilter]);
 
   const contextValue = useCallback((field: string) => readValue(context, field), [context]);
 
@@ -196,8 +201,13 @@ export function useDataTable<TData>({
     [slug, setContext],
   );
 
-  // The rows on screen were fetched without a default, or with a value the opening reset replaces — keep the skeleton
-  const isAwaitingDefaults = isAwaitingReset || (echoedContext != null && !hasEveryDefault(echoedContext, defaults));
+  // The rows on screen were fetched without a default, with a value the opening reset replaces, or with a preset's old
+  // days — keep the skeleton
+  const echoedPanel = serverState?.state?.filters.panel;
+  const isAwaitingDefaults =
+    isAwaitingReset ||
+    (echoedContext != null && (!hasEveryDefault(echoedContext, defaults) || !holdsRolledPresets(echoedContext))) ||
+    (echoedPanel != null && !holdsRolledPresets(echoedPanel));
 
   // Column state — defaults come from EMPTY_TABLE_STATE via useTableSlice and loadViewState merge
   const { columnSizing, columnPinning, lockedColumnSizing } = activeState;

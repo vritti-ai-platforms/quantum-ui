@@ -208,7 +208,8 @@ export function getLocale(): string | null {
   return localStorage.getItem(LOCALE_STORAGE_KEY);
 }
 
-export async function resolveDateFnsLocale(localeCode: string): Promise<Locale | undefined> {
+// The date-fns locale for a locale tag (en-GB, else en), at once — the locales are bundled, nothing is fetched
+export function dateFnsLocaleFor(localeCode: string): Locale | undefined {
   const normalized = localeCode.trim().replace(/_/g, '-').toLowerCase();
   if (localeCache.has(normalized)) return localeCache.get(normalized);
 
@@ -218,4 +219,8 @@ export async function resolveDateFnsLocale(localeCode: string): Promise<Locale |
 
   localeCache.set(normalized, locale);
   return locale;
+}
+
+export async function resolveDateFnsLocale(localeCode: string): Promise<Locale | undefined> {
+  return dateFnsLocaleFor(localeCode);
 }

@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import React from 'react';
-import type { DateRange } from 'react-day-picker';
-import { DateRangePicker } from './DateRangePicker';
+import { DateRangePicker, type DateRangeValue } from './DateRangePicker';
 
 const meta: Meta<typeof DateRangePicker> = {
   title: 'Components/DateRangePicker',
@@ -74,7 +73,7 @@ export const WithError: Story = {
 export const WithSelectedRange: Story = {
   args: {
     label: 'Reporting period',
-    value: { from: new Date('2024-01-15'), to: new Date('2024-02-15') },
+    value: { from: '2024-01-15', to: '2024-02-15' },
     placeholder: 'Select date range',
   },
 };
@@ -89,7 +88,7 @@ export const CustomPlaceholder: Story = {
 // Controlled example
 export const Controlled: Story = {
   render: () => {
-    const [range, setRange] = React.useState<DateRange | undefined>(undefined);
+    const [range, setRange] = React.useState<DateRangeValue | undefined>(undefined);
     return (
       <div className="flex flex-col gap-4">
         <DateRangePicker
@@ -98,12 +97,7 @@ export const Controlled: Story = {
           onValueChange={setRange}
           placeholder="Select date range"
         />
-        {range?.from && (
-          <p className="text-sm text-muted-foreground">
-            Selected: {range.from.toLocaleDateString()}
-            {range.to ? ` – ${range.to.toLocaleDateString()}` : ''}
-          </p>
-        )}
+        {range && <p className="text-sm text-muted-foreground">Value: {JSON.stringify(range)}</p>}
       </div>
     );
   },
@@ -121,7 +115,7 @@ export const AllStates: Story = {
       <DateRangePicker label="With Error" error="This field is required" placeholder="Select date range" />
       <DateRangePicker
         label="With Selected Range"
-        value={{ from: new Date('2024-01-15'), to: new Date('2024-02-15') }}
+        value={{ from: '2024-01-15', to: '2024-02-15' }}
         placeholder="Select date range"
       />
     </div>

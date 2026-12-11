@@ -1,8 +1,10 @@
-import type { Locale } from 'date-fns';
-import { addDays, format, parse, startOfDay } from 'date-fns';
+import { addDays, format, parse } from 'date-fns';
 import type React from 'react';
 import { useCallback, useRef } from 'react';
 import { cn } from '../../../shadcn/utils';
+import { relativeDayLabel } from '../DateInput/dateParts';
+import { workspaceToday } from '../DateInput/rangePresets';
+import { useDateLocale } from '../DateInput/useDateLocale';
 
 const ISO = 'yyyy-MM-dd';
 
@@ -15,9 +17,14 @@ export const RELATIVE_DAYS = [
 
 export type RelativeDay = (typeof RELATIVE_DAYS)[number];
 
-// The YYYY-MM-DD a quick pick stands for right now
+// The YYYY-MM-DD a quick pick stands for right now, from the workspace's today
 export function resolveRelative(day: RelativeDay): string {
-  return format(addDays(startOfDay(new Date()), day.offset), ISO);
+  return format(addDays(workspaceToday(), day.offset), ISO);
+}
+
+// The quick pick a saved preset names, if it is one
+export function relativeDayByKey(key: unknown): RelativeDay | undefined {
+  return RELATIVE_DAYS.find((day) => day.key === key);
 }
 
 // The quick pick a YYYY-MM-DD value falls on, if it is yesterday, today or tomorrow
@@ -30,35 +37,43 @@ interface RelativeDayStripProps {
   label: string;
   // The selected YYYY-MM-DD, which marks its quick pick as active
   value?: string;
-  onPick: (iso: string) => void;
+  // The day's YYYY-MM-DD and which quick pick it was, for a filter that saves it to roll over
+  onPick: (iso: string, day: RelativeDay) => void;
   // Days that cannot be picked, e.g. outside a picker's min/max
   isDisabled?: (date: Date) => boolean;
-  locale?: Locale;
 }
 
-// Yesterday / Today / Tomorrow beneath a calendar, each with its date; arrow keys move between them like a radio group
-export const RelativeDayStrip: React.FC<RelativeDayStripProps> = ({ label, value, onPick, isDisabled, locale }) => {
+// Yesterday / Today / Tomorrow beneath a calendar in the app's language, each with its date; arrow keys move between them
+// like a radio group
+export const RelativeDayStrip: React.FC<RelativeDayStripProps> = ({ label, value, onPick, isDisabled }) => {
   const stripRef = useRef<HTMLDivElement>(null);
+  const { code, locale, direction } = useDateLocale();
   const formatOptions = locale ? { locale } : undefined;
   const relative = relativeDayOf(value);
   // Only one option takes the tab stop: the active one, else today
   const tabStop = relative?.key ?? 'today';
 
-  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const options = Array.from(
-      stripRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)') ?? [],
-    );
-    const current = options.indexOf(document.activeElement as HTMLButtonElement);
-    const step = e.key === 'ArrowRight' ? 1 : -1;
-    options[(current + step + options.length) % options.length]?.focus();
-  }, []);
+  // ArrowRight moves to the next option, or the previous where the strip reads right to left
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const options = Array.from(
+        stripRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]:not(:disabled)') ?? [],
+      );
+      const current = options.indexOf(document.activeElement as HTMLButtonElement);
+      const forward = e.key === 'ArrowRight' ? 1 : -1;
+      const step = direction === 'rtl' ? -forward : forward;
+      options[(current + step + options.length) % options.length]?.focus();
+    },
+    [direction],
+  );
 
   return (
     <div
       ref={stripRef}
       role="radiogroup"
+      dir={direction}
       aria-label={`${label} — relative day`}
       onKeyDown={handleKeyDown}
       className="grid grid-cols-3 border-t bg-muted/30"
@@ -77,7 +92,7 @@ export const RelativeDayStrip: React.FC<RelativeDayStripProps> = ({ label, value
             aria-checked={isActive}
             disabled={disabled}
             tabIndex={day.key === tabStop ? 0 : -1}
-            onClick={() => onPick(iso)}
+            onClick={() => onPick(iso, day)}
             className={cn(
               'flex flex-col items-center gap-0.5 px-3 py-2 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-40',
               index > 0 && 'border-l',
@@ -86,7 +101,7 @@ export const RelativeDayStrip: React.FC<RelativeDayStripProps> = ({ label, value
                 : 'text-foreground hover:bg-accent hover:text-accent-foreground',
             )}
           >
-            <span className="font-medium">{day.label}</span>
+            <span className="font-medium">{relativeDayLabel(day.offset, code)}</span>
             <span
               className={cn('text-xs tabular-nums', isActive ? 'text-primary-foreground/80' : 'text-muted-foreground')}
             >

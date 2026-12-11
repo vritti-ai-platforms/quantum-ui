@@ -1,57 +1,90 @@
-import { format, getDaysInMonth, isValid, parse } from 'date-fns';
-import { ChevronDownIcon } from 'lucide-react';
+import { format, isBefore, isValid, parse, startOfDay } from 'date-fns';
+import { CalendarIcon } from 'lucide-react';
 import type React from 'react';
-import { forwardRef, useEffect, useState } from 'react';
+import { forwardRef, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
 import { Button } from '../../../shadcn/shadcnButton';
 import { Calendar, type CalendarProps } from '../../../shadcn/shadcnCalendar';
 import { Input } from '../../../shadcn/shadcnInput';
-import { Label } from '../../../shadcn/shadcnLabel';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../shadcn/shadcnPopover';
 import { cn } from '../../../shadcn/utils';
 import { withDisabledTip } from '../../utils/disabledTip';
+import { DATE_FIELD_CLASS, DateSegments, SEGMENT_SEPARATOR_CLASS } from '../DateInput/DateSegments';
+import { isWithinDays, latest } from '../DateInput/dateParts';
+import { initialPresetSide, RangePresetList } from '../DateInput/RangePresetList';
+import {
+  FUTURE_RANGE_PRESETS,
+  PAST_RANGE_PRESETS,
+  type RangePresetKey,
+  rangePresetLabel,
+  resolveRangePreset,
+  workspaceToday,
+} from '../DateInput/rangePresets';
+import { useDateLocale } from '../DateInput/useDateLocale';
+import { useDropOutsideBounds } from '../DateInput/useDropOutsideBounds';
+import { ClearFooter, rangeClearActions } from '../DatePicker/ClearFooter';
+import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate';
 
-type DateParts = { day: string; month: string; year: string };
+const ISO = 'yyyy-MM-dd';
 
-const emptyParts = (): DateParts => ({ day: '', month: '', year: '' });
-const digits = (value: string, max: number) => value.replace(/\D/g, '').slice(0, max);
-const toParts = (date?: Date): DateParts =>
-  date ? { day: format(date, 'dd'), month: format(date, 'MM'), year: format(date, 'yyyy') } : emptyParts();
+// A range of days as yyyy-MM-dd strings, either end open
+export interface DateRangeValue {
+  from?: string;
+  to?: string;
+}
 
-const parseManualDate = ({ day, month, year }: DateParts) => {
-  if (day.length !== 2 || month.length !== 2 || year.length !== 4) return undefined;
-  const next = parse(`${day}/${month}/${year}`, 'dd/MM/yyyy', new Date());
-  return isValid(next) && format(next, 'dd/MM/yyyy') === `${day}/${month}/${year}` ? next : undefined;
-};
-
-const maxDayForParts = (parts: DateParts, fallback: Date) => {
-  const year = parts.year.length === 4 ? Number(parts.year) : fallback.getFullYear();
-  const month = parts.month.length > 0 ? Number(parts.month) - 1 : fallback.getMonth();
-  const safeMonth = month >= 0 && month < 12 ? month : fallback.getMonth();
-  return getDaysInMonth(new Date(year, safeMonth, 1));
+const parseIso = (value?: string) => {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const date = parse(value, ISO, new Date());
+  return isValid(date) && format(date, ISO) === value ? date : undefined;
 };
 
 export interface DateRangePickerProps {
+  /** In a Form, the field holding the start (yyyy-MM-dd, null when open) */
+  fromName?: string;
+  /** In a Form, the field holding the end (yyyy-MM-dd, null when open) */
+  toName?: string;
   label?: string;
   description?: React.ReactNode;
   error?: string;
   placeholder?: string;
-  value?: DateRange;
-  onValueChange?: (range: DateRange | undefined) => void;
+  value?: DateRangeValue;
+  /** Either end as yyyy-MM-dd; undefined once both are empty */
+  onValueChange?: (range: DateRangeValue | undefined) => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   calendarProps?: CalendarProps;
   className?: string;
   id?: string;
+  onBlur?: () => void;
+  disabled?: boolean;
+  /** Shows the range read-only, picked from the calendar only; by default both ends are typed in the field */
+  disableInput?: boolean;
+  /** The earliest day either end can be */
+  minDate?: Date;
+  /** The latest day either end can be */
+  maxDate?: Date;
   numberOfMonths?: number;
+  /** Shows Clear start in the calendar for an optional start; off by default, like Select. With toClearable, Clear all */
+  fromClearable?: boolean;
+  /** Shows Clear end in the calendar for an optional end; off by default, like Select. With fromClearable, Clear all */
+  toClearable?: boolean;
+  /** Quick ranges beside the calendar, from the workspace's today. By default the user switches between future ranges
+   * (from today, next 30 days, next month…) and past ones (last week, last 30 days…); a list of your own shows only
+   * those, `false` hides them */
+  presets?: RangePresetKey[] | false;
   /** Permission code gating this field: hidden when not granted, disabled with a lock + upsell tip when locked */
   permission?: string;
 }
 
-export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProps>(
+// A from–to range of days, each end typed in the field in the order the locale writes a date (the end never before the
+// start) or picked on the calendar
+export const DateRangePicker = forwardRef<HTMLInputElement, DateRangePickerProps>(
   (
     {
+      fromName,
+      toName,
       label,
       description,
       error,
@@ -62,68 +95,106 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
       onOpenChange,
       calendarProps,
       className,
-      id = 'date-range',
+      id,
+      onBlur,
+      disabled: disabledProp,
+      disableInput = false,
+      minDate,
+      maxDate,
       numberOfMonths = 2,
+      fromClearable = false,
+      toClearable = false,
+      presets,
       permission,
-      ...props
     },
     ref,
   ) => {
     const gate = usePermission(permission);
     const { granted, locked, reason } = gate;
+    // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
+    const disabled = disabledProp || locked;
+    const { code, locale, weekStartsOn, date: layout } = useDateLocale();
+    const formatOptions = locale ? { locale } : undefined;
+
     const [internalOpen, setInternalOpen] = useState(false);
-    const [internalRange, setInternalRange] = useState<DateRange | undefined>(value);
-    const [fromDraft, setFromDraft] = useState<DateParts>(() => toParts(value?.from));
-    const [toDraft, setToDraft] = useState<DateParts>(() => toParts(value?.to));
+    const [internalValue, setInternalValue] = useState<DateRangeValue | undefined>(value);
+    const current = value !== undefined ? value : internalValue;
+    const minDay = minDate ? startOfDay(minDate) : undefined;
+    const maxDay = maxDate ? startOfDay(maxDate) : undefined;
+    // An end outside the bounds isn't shown, and is dropped from the value below
+    const rawFrom = parseIso(current?.from);
+    const rawTo = parseIso(current?.to);
+    const inBounds = (date: Date | undefined) => (date && isWithinDays(date, minDay, maxDay) ? date : undefined);
+    const range: DateRange | undefined = current ? { from: inBounds(rawFrom), to: inBounds(rawTo) } : undefined;
+    const [month, setMonth] = useState<Date | undefined>(() => parseIso(value?.from));
+    const toRef = useRef<HTMLInputElement>(null);
 
-    const isControlled = controlledOpen !== undefined;
-    const open = isControlled ? controlledOpen : internalOpen;
-    const setOpen = isControlled ? onOpenChange || (() => {}) : setInternalOpen;
+    const open = controlledOpen ?? internalOpen;
+    const setOpenState = controlledOpen !== undefined ? (onOpenChange ?? (() => {})) : setInternalOpen;
+    // Opening the calendar shows the range's start (else its end), whatever month it was last left on
+    const setOpen = (next: boolean) => {
+      const anchor = range?.from ?? range?.to;
+      if (next && anchor) setMonth(anchor);
+      setOpenState(next);
+    };
+    const inputId = id ?? fromName ?? 'date-range';
 
-    useEffect(() => {
-      if (value !== undefined) {
-        setInternalRange(value);
-        setFromDraft(toParts(value.from));
-        setToDraft(toParts(value.to));
-      }
-    }, [value]);
+    const change = (next: DateRange | undefined) => {
+      const kept =
+        next?.from || next?.to
+          ? { from: next.from ? format(next.from, ISO) : undefined, to: next.to ? format(next.to, ISO) : undefined }
+          : undefined;
+      setInternalValue(kept);
+      onValueChange?.(kept);
+    };
 
-    const displayRange = value !== undefined ? value : internalRange;
+    // A start after the end drops the end
+    const typeFrom = (from: Date | undefined) =>
+      change({ from, to: from && range?.to && isBefore(range.to, from) ? undefined : range?.to });
 
-    const handleRangeSelect = (range: DateRange | undefined) => {
-      setInternalRange(range);
-      setFromDraft(toParts(range?.from));
-      setToDraft(toParts(range?.to));
-      onValueChange?.(range);
-      if (range?.from && range?.to && range.from.getTime() !== range.to.getTime()) {
+    // A value with an end outside the bounds loses that end as it arrives
+    useDropOutsideBounds(
+      `${current?.from ?? ''}..${current?.to ?? ''}`,
+      (!!rawFrom && !range?.from) || (!!rawTo && !range?.to),
+      () => change(range),
+    );
+
+    // Sets the range and closes the calendar
+    const settle = (next: DateRange | undefined) => {
+      change(next);
+      onBlur?.();
+      setOpen(false);
+    };
+
+    const handleRangeSelect = (next: DateRange | undefined) => {
+      change(next);
+      if (next?.from && next.to && next.from.getTime() !== next.to.getTime()) {
+        onBlur?.();
         setOpen(false);
       }
     };
 
-    const commitFromDraft = (parts: DateParts) => {
-      setFromDraft(parts);
-      const date = parseManualDate(parts);
-      const next: DateRange = { from: date, to: displayRange?.to };
-      setInternalRange(next);
-      onValueChange?.(next);
+    const formatDay = (date: Date) => format(date, 'P', formatOptions);
+    // Each quick range, marked when the range is exactly its days, unavailable where it falls outside the bounds
+    const isoOf = (date: Date | undefined) => (date ? format(date, ISO) : undefined);
+    const today = workspaceToday();
+    const toOption = (key: RangePresetKey) => {
+      const { from, to } = resolveRangePreset(key, today, weekStartsOn);
+      return {
+        key,
+        label: rangePresetLabel(key, code),
+        active: isoOf(from) === current?.from && isoOf(to) === current?.to,
+        disabled: !isWithinDays(from, minDay, maxDay) || (to !== undefined && !isWithinDays(to, minDay, maxDay)),
+      };
     };
-
-    const commitToDraft = (parts: DateParts) => {
-      setToDraft(parts);
-      const date = parseManualDate(parts);
-      const next: DateRange = { from: displayRange?.from, to: date };
-      setInternalRange(next);
-      onValueChange?.(next);
-      if (displayRange?.from && date && displayRange.from.getTime() !== date.getTime()) {
-        setOpen(false);
-      }
-    };
-
-    const displayText = (() => {
-      if (!displayRange?.from) return undefined;
-      if (!displayRange.to) return displayRange.from.toLocaleDateString();
-      return `${displayRange.from.toLocaleDateString()} – ${displayRange.to.toLocaleDateString()}`;
-    })();
+    const presetOptions =
+      presets === false
+        ? []
+        : presets
+          ? presets.map(toOption)
+          : { past: PAST_RANGE_PRESETS.map(toOption), future: FUTURE_RANGE_PRESETS.map(toOption) };
+    const hasPresets = !Array.isArray(presetOptions) || presetOptions.length > 0;
+    const displayText = range?.from ? `${formatDay(range.from)} – ${range.to ? formatDay(range.to) : '…'}` : undefined;
 
     // render = role: the role doesn't grant this field, so it doesn't exist for this user
     if (!granted) {
@@ -131,129 +202,143 @@ export const DateRangePicker = forwardRef<HTMLButtonElement, DateRangePickerProp
     }
 
     return (
-      <div className="flex flex-col gap-3">
+      <Field data-disabled={disabled} className={className}>
         {label && (
-          <Label htmlFor={id} className={cn('px-1', locked && 'gap-1.5')}>
+          <FieldLabel htmlFor={inputId} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
-          </Label>
+          </FieldLabel>
         )}
         {withDisabledTip(
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <Button
+          <div className="relative">
+            {disableInput ? (
+              <Input
                 ref={ref}
-                variant="outline"
-                id={id}
+                id={inputId}
+                name={fromName}
+                value={displayText ?? ''}
+                disabled={disabled}
+                readOnly
                 aria-invalid={!!error}
-                className={cn('w-72 justify-between font-normal', !displayText && 'text-muted-foreground', className)}
-                {...props}
-                // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
-                disabled={locked || undefined}
-              >
-                {displayText ?? placeholder}
-                <ChevronDownIcon />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-              <div className="border-b p-2">
-                <div className="flex items-center justify-center gap-2">
-                  <div className="inline-flex items-center gap-1 rounded-lg border border-border/70 bg-muted/40 p-1">
-                    <Input
-                      value={fromDraft.day}
-                      placeholder="DD"
-                      inputMode="numeric"
-                      maxLength={2}
-                      className="!h-6 w-10 rounded-md border-transparent bg-background px-1.5 py-0 text-center text-xs font-semibold shadow-xs"
-                      onChange={(e) => {
-                        const day = digits(e.target.value, 2);
-                        if (day === '00') return;
-                        if (
-                          day.length === 2 &&
-                          (Number(day) < 1 || Number(day) > maxDayForParts(fromDraft, new Date()))
-                        )
-                          return;
-                        commitFromDraft({ ...fromDraft, day });
-                      }}
-                    />
-                    <Input
-                      value={fromDraft.month}
-                      placeholder="MM"
-                      inputMode="numeric"
-                      maxLength={2}
-                      className="!h-6 w-10 rounded-md border-transparent bg-background px-1.5 py-0 text-center text-xs font-semibold shadow-xs"
-                      onChange={(e) => {
-                        const month = digits(e.target.value, 2);
-                        if (month === '00') return;
-                        if (month.length === 2 && (Number(month) < 1 || Number(month) > 12)) return;
-                        commitFromDraft({ ...fromDraft, month });
-                      }}
-                    />
-                    <Input
-                      value={fromDraft.year}
-                      placeholder="YYYY"
-                      inputMode="numeric"
-                      maxLength={4}
-                      className="!h-6 w-16 rounded-md border-transparent bg-background px-1.5 py-0 text-center text-xs font-semibold shadow-xs"
-                      onChange={(e) => commitFromDraft({ ...fromDraft, year: digits(e.target.value, 4) })}
-                    />
-                  </div>
-                  <span className="text-xs text-muted-foreground">→</span>
-                  <div className="inline-flex items-center gap-1 rounded-lg border border-border/70 bg-muted/40 p-1">
-                    <Input
-                      value={toDraft.day}
-                      placeholder="DD"
-                      inputMode="numeric"
-                      maxLength={2}
-                      className="!h-6 w-10 rounded-md border-transparent bg-background px-1.5 py-0 text-center text-xs font-semibold shadow-xs"
-                      onChange={(e) => {
-                        const day = digits(e.target.value, 2);
-                        if (day === '00') return;
-                        if (day.length === 2 && (Number(day) < 1 || Number(day) > maxDayForParts(toDraft, new Date())))
-                          return;
-                        commitToDraft({ ...toDraft, day });
-                      }}
-                    />
-                    <Input
-                      value={toDraft.month}
-                      placeholder="MM"
-                      inputMode="numeric"
-                      maxLength={2}
-                      className="!h-6 w-10 rounded-md border-transparent bg-background px-1.5 py-0 text-center text-xs font-semibold shadow-xs"
-                      onChange={(e) => {
-                        const month = digits(e.target.value, 2);
-                        if (month === '00') return;
-                        if (month.length === 2 && (Number(month) < 1 || Number(month) > 12)) return;
-                        commitToDraft({ ...toDraft, month });
-                      }}
-                    />
-                    <Input
-                      value={toDraft.year}
-                      placeholder="YYYY"
-                      inputMode="numeric"
-                      maxLength={4}
-                      className="!h-6 w-16 rounded-md border-transparent bg-background px-1.5 py-0 text-center text-xs font-semibold shadow-xs"
-                      onChange={(e) => commitToDraft({ ...toDraft, year: digits(e.target.value, 4) })}
-                    />
-                  </div>
-                </div>
-              </div>
-              <Calendar
-                {...calendarProps}
-                mode="range"
-                selected={displayRange}
-                captionLayout="label"
-                numberOfMonths={numberOfMonths}
-                onSelect={handleRangeSelect as (range: DateRange | undefined) => void}
+                placeholder={placeholder}
+                className="w-full pr-10"
+                onClick={() => !disabled && setOpen(true)}
+                onBlur={() => onBlur?.()}
               />
-            </PopoverContent>
-          </Popover>,
+            ) : (
+              <div dir={layout.direction} className={DATE_FIELD_CLASS}>
+                <DateSegments
+                  value={range?.from}
+                  onChange={typeFrom}
+                  layout={layout}
+                  minDay={minDay}
+                  maxDay={maxDay}
+                  referenceMonth={month ?? new Date()}
+                  onDraftMonth={setMonth}
+                  label={label ? `${label} from` : undefined}
+                  id={inputId}
+                  name={fromName}
+                  disabled={disabled}
+                  invalid={!!error}
+                  inputRef={ref}
+                  onOpenCalendar={() => setOpen(true)}
+                  onFilled={() => toRef.current?.focus()}
+                  onLeave={() => onBlur?.()}
+                />
+                <span className={SEGMENT_SEPARATOR_CLASS}>–</span>
+                <DateSegments
+                  value={range?.to}
+                  onChange={(to) => change({ from: range?.from, to })}
+                  layout={layout}
+                  minDay={latest([minDay, range?.from])}
+                  maxDay={maxDay}
+                  referenceMonth={month ?? range?.from ?? new Date()}
+                  onDraftMonth={setMonth}
+                  label={label ? `${label} to` : undefined}
+                  disabled={disabled}
+                  invalid={!!error}
+                  name={toName}
+                  inputRef={toRef}
+                  onOpenCalendar={() => setOpen(true)}
+                  onLeave={() => onBlur?.()}
+                />
+              </div>
+            )}
+            <div className="absolute inset-y-0 right-1 flex items-center">
+              <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label="Select date range"
+                    disabled={disabled}
+                    className="text-muted-foreground hover:text-foreground"
+                  >
+                    <CalendarIcon />
+                    <span className="sr-only">Select date range</span>
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent
+                  className="w-auto overflow-hidden p-0"
+                  align="end"
+                  sideOffset={10}
+                  // Focus goes to the selected day (the calendar's autoFocus), not the first button — the previous-month
+                  // arrow, where a stray Space or Enter would move the month
+                  onOpenAutoFocus={(e) => e.preventDefault()}
+                >
+                  <div dir={layout.direction} className="flex">
+                    {hasPresets && (
+                      <RangePresetList
+                        options={presetOptions}
+                        initialSide={
+                          Array.isArray(presetOptions)
+                            ? 'future'
+                            : initialPresetSide(presetOptions, range?.to ?? range?.from, today, 'future')
+                        }
+                        direction={layout.direction}
+                        onPick={(key) => settle(resolveRangePreset(key, workspaceToday(), weekStartsOn))}
+                      />
+                    )}
+                    <div className="flex flex-col">
+                      <Calendar
+                        {...calendarProps}
+                        autoFocus
+                        mode="range"
+                        selected={range}
+                        captionLayout="label"
+                        numberOfMonths={numberOfMonths}
+                        month={month ?? range?.from}
+                        onMonthChange={setMonth}
+                        startMonth={minDay}
+                        endMonth={maxDay}
+                        disabled={[...(minDay ? [{ before: minDay }] : []), ...(maxDay ? [{ after: maxDay }] : [])]}
+                        onSelect={handleRangeSelect}
+                      />
+                      <ClearFooter
+                        actions={rangeClearActions({
+                          fromClearable,
+                          toClearable,
+                          hasFrom: !!range?.from,
+                          hasTo: !!range?.to,
+                          clearFrom: () => settle({ from: undefined, to: range?.to }),
+                          clearTo: () => settle({ from: range?.from, to: undefined }),
+                          clearAll: () => settle(undefined),
+                        })}
+                      />
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
+          </div>,
           locked ? lockedTip(gate) : undefined,
-          locked,
+          disabled,
+          'block w-full',
         )}
-        {description && !error && <p className="text-sm text-muted-foreground px-1">{description}</p>}
-        {error && <p className="text-sm text-destructive px-1">{error}</p>}
-      </div>
+        {description && !error && <FieldDescription>{description}</FieldDescription>}
+        {error && <FieldError>{error}</FieldError>}
+      </Field>
     );
   },
 );

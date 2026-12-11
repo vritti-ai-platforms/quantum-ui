@@ -60,10 +60,17 @@ export const WithInitialValue: Story = {
   },
 };
 
-export const ManualEntryEnabled: Story = {
+export const Clearable: Story = {
+  args: {
+    label: 'Valid to (optional)',
+    clearable: true,
+  },
+};
+
+export const ReadOnlyField: Story = {
   args: {
     label: 'Expected delivery',
-    disableInput: false,
+    disableInput: true,
     value: '2026-04-18',
   },
 };

@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import type { DateRange } from 'react-day-picker';
 import { useForm } from 'react-hook-form';
 import { AreaChart } from '../lib/components/AreaChart';
 import { BarChart } from '../lib/components/BarChart';
 import { Button } from '../lib/components/Button';
 import { useChart } from '../lib/components/Chart';
 import { DatePicker } from '../lib/components/DatePicker';
-import { DateRangePicker } from '../lib/components/DateRangePicker';
+import { DateRangePicker, type DateRangeValue } from '../lib/components/DateRangePicker';
 import { DateTimePicker } from '../lib/components/DateTimePicker';
 import type { DateTimeRange } from '../lib/components/DateTimeRangePicker';
 import { DateTimeRangePicker } from '../lib/components/DateTimeRangePicker';
@@ -148,7 +147,7 @@ const DatePickerSection = () => {
 // ─── DATE RANGE PICKER EXAMPLES ───
 
 const DateRangePickerSection = () => {
-  const [standaloneValue, setStandaloneValue] = useState<DateRange | undefined>();
+  const [standaloneValue, setStandaloneValue] = useState<DateRangeValue | undefined>();
 
   return (
     <div className="space-y-10">
@@ -166,16 +165,7 @@ const DateRangePickerSection = () => {
           onValueChange={setStandaloneValue}
         />
         {standaloneValue && (
-          <pre className="rounded-md bg-muted p-3 text-xs">
-            {JSON.stringify(
-              {
-                from: standaloneValue.from?.toISOString(),
-                to: standaloneValue.to?.toISOString(),
-              },
-              null,
-              2,
-            )}
-          </pre>
+          <pre className="rounded-md bg-muted p-3 text-xs">{JSON.stringify(standaloneValue, null, 2)}</pre>
         )}
       </div>
 
@@ -451,7 +441,7 @@ export const App = () => {
           </Section>
           <Section
             title="DateRangePicker"
-            description="Standalone DateRangePicker — onValueChange emits a DateRange object with from/to Date values."
+            description="Standalone DateRangePicker — onValueChange emits { from, to } as yyyy-MM-dd strings."
           >
             <DateRangePickerSection />
           </Section>

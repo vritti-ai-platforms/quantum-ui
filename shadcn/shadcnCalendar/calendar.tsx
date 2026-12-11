@@ -4,6 +4,9 @@ import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { type DayButton, DayPicker, getDefaultClassNames } from 'react-day-picker';
+import { textDirection } from '../../lib/components/DateInput/dateParts';
+import { useLocale } from '../../lib/hooks/useLocale';
+import { getLocale } from '../../lib/utils/locale';
 import { Button, buttonVariants } from '../shadcnButton';
 import { cn } from '../utils';
 
@@ -15,25 +18,35 @@ function Calendar({
   className,
   classNames,
   showOutsideDays = true,
+  fixedWeeks = true,
   captionLayout = 'label',
   buttonVariant = 'ghost',
   formatters,
   components,
+  locale: localeProp,
+  dir: dirProp,
   ...props
 }: CalendarProps) {
   const defaultClassNames = getDefaultClassNames();
+  // Month and weekday names and the first day of the week follow the app's locale unless a usage names one
+  const appLocale = useLocale();
+  const locale = localeProp ?? appLocale;
+  // Right-to-left locales lay the months, arrows and arrow keys out right to left
+  const dir = dirProp ?? textDirection(getLocale() ?? 'en-US');
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
+      // Six weeks in every month, so the calendar keeps its height as the months change
+      fixedWeeks={fixedWeeks}
       className={cn(
         'bg-background group/calendar p-3 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
-        String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
-        String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className,
       )}
       captionLayout={captionLayout}
+      locale={locale}
+      dir={dir}
       formatters={{
-        formatMonthDropdown: (date) => date.toLocaleString('default', { month: 'short' }),
+        formatMonthDropdown: (date) => date.toLocaleString(locale?.code ?? 'default', { month: 'short' }),
         ...formatters,
       }}
       classNames={{
@@ -97,7 +110,8 @@ function Calendar({
           'bg-accent text-accent-foreground rounded-md data-[selected=true]:rounded-none has-[[data-selected-single=true]]:bg-transparent',
           defaultClassNames.today,
         ),
-        outside: cn('text-muted-foreground aria-selected:text-muted-foreground', defaultClassNames.outside),
+        // A neighbouring month's days are faded, in or out of a selected range, so they never read as this month's
+        outside: cn('text-muted-foreground opacity-60 aria-selected:text-muted-foreground', defaultClassNames.outside),
         disabled: cn('text-muted-foreground opacity-50', defaultClassNames.disabled),
         hidden: cn('invisible', defaultClassNames.hidden),
         ...classNames,

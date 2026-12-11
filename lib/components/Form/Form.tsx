@@ -20,7 +20,9 @@ import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
 import { CheckboxGroup } from '../CheckboxGroup';
 import { DatePicker } from '../DatePicker';
+import { DateRangePicker } from '../DateRangePicker';
 import { DateTimePicker } from '../DateTimePicker';
+import { DateTimeRangePicker } from '../DateTimeRangePicker';
 import { PhoneField } from '../PhoneField';
 import { RadioGroup } from '../RadioGroup';
 import { Switch } from '../Switch';
@@ -62,6 +64,47 @@ function processChildren<
     const child = node as React.ReactElement<FormChildProps>;
     const childProps = child.props;
     const isFragment = child.type === Fragment;
+
+    // A range picker holds two fields, its start under fromName and its end under toName; an empty end is null, as a
+    // cleared DatePicker is
+    const isRangePicker = child.type === DateRangePicker || child.type === DateTimeRangePicker;
+    if (isRangePicker && typeof childProps.fromName === 'string' && typeof childProps.toName === 'string') {
+      const fromName = childProps.fromName as FieldPath<TFieldValues>;
+      const toName = childProps.toName as FieldPath<TFieldValues>;
+      const gate: FieldGateProps = { permission: childProps.permission };
+
+      return (
+        <Controller
+          key={`${fromName}:${toName}`}
+          {...gate}
+          control={control}
+          name={fromName}
+          render={({ field: from, fieldState: fromState }) => (
+            <Controller
+              control={control}
+              name={toName}
+              render={({ field: to, fieldState: toState }) => {
+                const error = fromState.error ?? toState.error;
+                return cloneElement(child, {
+                  ...childProps,
+                  value: { from: from.value ?? undefined, to: to.value ?? undefined },
+                  onValueChange: (range?: { from?: string; to?: string }) => {
+                    from.onChange(range?.from ?? null);
+                    to.onChange(range?.to ?? null);
+                  },
+                  onBlur: () => {
+                    from.onBlur();
+                    to.onBlur();
+                  },
+                  ref: from.ref,
+                  error: error?.message || (error ? 'Invalid' : undefined),
+                });
+              }}
+            />
+          )}
+        />
+      );
+    }
 
     // Handle form fields with name prop (but not Fragments)
     if (!isFragment && childProps.name && typeof childProps.name === 'string') {

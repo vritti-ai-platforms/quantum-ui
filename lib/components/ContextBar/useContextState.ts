@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getContextState } from '../../services/context-states.service';
 import type { FilterCondition } from '../../types/conditions';
 import { readValue, readValues, withChange, withDefaults } from '../../utils/conditions';
+import { withRolledPresets } from '../DateInput/rangePresets';
 import type { AnySelectOption } from '../Select/types';
 import { toast } from '../Sonner/toast';
 import { type ContextSave, useContextSave } from './useContextSave';
@@ -148,13 +149,17 @@ export function useContextState<TOption extends AnySelectOption = AnySelectOptio
   useLayoutEffect(() => {
     const canRead = slug != null && !readFailed;
     if (hasHeld || canRead) return;
-    setHeld({ slug, context: withDefaults(initialRef.current, defaults, { isOpening: true, resetOnOpen }) });
+    setHeld({
+      slug,
+      context: withDefaults(withRolledPresets(initialRef.current), defaults, { isOpening: true, resetOnOpen }),
+    });
   }, [hasHeld, slug, readFailed, defaults, resetOnOpen]);
 
-  // 2. The saved context arrives: show it with its defaults filled, and save it if filling changed it
+  // 2. The saved context arrives: show it with its defaults filled and its presets ("this month", "today") moved on to the
+  // days they stand for now, and save it if that changed it — the view holds its request until the save lands
   useLayoutEffect(() => {
     if (hasHeld || !stored) return;
-    const next = withDefaults(stored, defaults, { isOpening: true, resetOnOpen });
+    const next = withDefaults(withRolledPresets(stored), defaults, { isOpening: true, resetOnOpen });
     setHeld({ slug, context: next });
     if (!deepEqual(next, stored)) persist(next);
   }, [hasHeld, stored, defaults, resetOnOpen, slug, persist]);
@@ -162,7 +167,7 @@ export function useContextState<TOption extends AnySelectOption = AnySelectOptio
   // 3. The saved context was read again (after a failed save): show it, unless a change of ours is still saving
   useLayoutEffect(() => {
     if (!hasHeld || isSaving || !stored) return;
-    const next = withDefaults(stored, defaults);
+    const next = withDefaults(withRolledPresets(stored), defaults);
     if (deepEqual(next, held.context)) return;
     setHeld({ slug, context: next });
     if (!deepEqual(next, stored)) persist(next);

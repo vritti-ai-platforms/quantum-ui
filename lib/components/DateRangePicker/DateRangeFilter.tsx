@@ -1,13 +1,26 @@
 import { addMonths, format, isBefore, isValid, max, parse, startOfMonth } from 'date-fns';
 import { CalendarIcon, ChevronDownIcon, X } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import type { DateRange, Matcher } from 'react-day-picker';
 import { Calendar } from '../../../shadcn/shadcnCalendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../shadcn/shadcnPopover';
 import { cn } from '../../../shadcn/utils';
-import { useLocale } from '../../hooks/useLocale';
 import type { FilterCondition } from '../../types/conditions';
+import { DATE_BAR_CLASS, DateSegments } from '../DateInput/DateSegments';
+import { isWithinDays, latest } from '../DateInput/dateParts';
+import { initialPresetSide, RangePresetList } from '../DateInput/RangePresetList';
+import {
+  type ClosedRangePresetKey,
+  FUTURE_CLOSED_RANGE_PRESETS,
+  isClosedRangePresetKey,
+  PAST_RANGE_PRESETS,
+  rangePresetLabel,
+  resolveRangePreset,
+  workspaceToday,
+} from '../DateInput/rangePresets';
+import { useDateLocale } from '../DateInput/useDateLocale';
+import { useDropOutsideBounds } from '../DateInput/useDropOutsideBounds';
 import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode } from '../Select/contextAnchor';
 
 const ISO = 'yyyy-MM-dd';
@@ -31,6 +44,10 @@ interface DateRangeFilterBaseProps {
   maxDate?: Date;
   /** Shown in the context trigger while no range is applied */
   placeholder?: string;
+  /** Quick ranges beside the calendar, saved by name so a saved filter rolls over to the period they stand for when it
+   * is read. By default the user switches between past ranges (this week, last 30 days…) and future ones (next 30
+   * days, next month…); a list of your own shows only those, `false` hides them */
+  presets?: ClosedRangePresetKey[] | false;
   className?: string;
 }
 
@@ -68,7 +85,8 @@ function openingMonth(range: { from: Date; to: Date } | undefined, numberOfMonth
   return max([startOfMonth(range.from), startOfMonth(addMonths(range.to, -(numberOfMonths - 1)))]);
 }
 
-// Compact filter chip holding a date range as a YYYY-MM-DD pair — applied only once both ends are picked
+// Compact filter chip holding a date range as a YYYY-MM-DD pair — each end typed above the calendar in the locale's
+// order or picked on it, applied only once both ends are set
 export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   name,
   label,
@@ -81,6 +99,7 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   minDate,
   maxDate,
   placeholder,
+  presets,
   className,
 }) => {
   const popoverId = useId();
@@ -89,16 +108,38 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   const onChange = onChangeProp as ((value: DateRangeFilterCondition | null) => void) | undefined;
   // The range being picked inside the popover; the applied value only changes once it has both ends
   const [draft, setDraft] = useState<DateRange | undefined>(undefined);
-  const locale = useLocale();
+  // The calendar's first month, which follows the typing; it opens on the applied range
+  const [month, setMonth] = useState<Date | undefined>(undefined);
+  const toRef = useRef<HTMLInputElement>(null);
+  const { code, locale, weekStartsOn, date: layout } = useDateLocale();
   const formatOptions = locale ? { locale } : undefined;
 
-  const applied = parseRange(value?.value);
+  // A saved range outside the bounds is cleared as it arrives where the filter can be empty; one that can't keeps it
+  const savedRange = parseRange(value?.value);
+  const dropsOutside =
+    clearable &&
+    !!savedRange &&
+    (!isWithinDays(savedRange.from, minDate, maxDate) || !isWithinDays(savedRange.to, minDate, maxDate));
+  const applied = dropsOutside ? undefined : savedRange;
+  useDropOutsideBounds(Array.isArray(value?.value) ? value.value.join('..') : '', dropsOutside, () => onChange?.(null));
+  // A quick range saved with the filter — the view moves it on to the days it stands for now as its saved state is read,
+  // so "this month" stays this month
+  const savedPreset = applied && isClosedRangePresetKey(value?.preset) ? value.preset : undefined;
 
   // A half-picked range is abandoned when the popover closes, so reopening starts from the applied range again
   const handleOpenChange = useCallback((next: boolean) => {
     setOpen(next);
     if (!next) setDraft(undefined);
+    if (next) setMonth(undefined);
   }, []);
+
+  const apply = useCallback(
+    (from: Date, to: Date) => {
+      onChange?.({ field: name, operator: 'between', value: [format(from, ISO), format(to, ISO)] });
+      setDraft(undefined);
+    },
+    [name, onChange],
+  );
 
   // The first click starts a fresh range; the second completes it (in either order) and applies it
   const handleSelect = useCallback(
@@ -109,10 +150,10 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
         return;
       }
       const [from, to] = isBefore(picked, start) ? [picked, start] : [start, picked];
-      onChange?.({ field: name, operator: 'between', value: [format(from, ISO), format(to, ISO)] });
+      apply(from, to);
       handleOpenChange(false);
     },
-    [draft, name, onChange, handleOpenChange],
+    [draft, apply, handleOpenChange],
   );
 
   // Clears inline from the chip without opening the popover
@@ -122,6 +163,15 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
       onChange?.(null);
     },
     [onChange],
+  );
+
+  // The condition a quick range stands for today, in the workspace and with the locale's first day of the week
+  const presetCondition = useCallback(
+    (key: ClosedRangePresetKey): DateRangeFilterCondition => {
+      const { from, to } = resolveRangePreset(key, workspaceToday(), weekStartsOn);
+      return { field: name, operator: 'between', value: [format(from, ISO), format(to, ISO)], preset: key };
+    },
+    [name, weekStartsOn],
   );
 
   if (!name) {
@@ -136,7 +186,45 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   const isContext = mode === 'context';
   const canClear = clearable && hasValue;
   const formatDay = (date: Date) => format(date, 'P', formatOptions);
-  const valueText = applied ? `${formatDay(applied.from)} – ${formatDay(applied.to)}` : undefined;
+  // A typed start applies with the end already set, unless it now falls after the end, which drops the end
+  const typeFrom = (from: Date | undefined) => {
+    const to = shown?.to;
+    if (from && to && !isBefore(to, from)) apply(from, to);
+    else setDraft(from ? { from, to: undefined } : undefined);
+  };
+  // A typed end (never before the start) applies with the start and closes the popover
+  const typeTo = (to: Date | undefined) => {
+    const from = shown?.from;
+    if (from && to) {
+      apply(from, to);
+      handleOpenChange(false);
+      return;
+    }
+    setDraft(to ? { from: undefined, to } : undefined);
+  };
+  const valueText = savedPreset
+    ? rangePresetLabel(savedPreset, code)
+    : applied
+      ? `${formatDay(applied.from)} – ${formatDay(applied.to)}`
+      : undefined;
+  // Each quick range, marked when it is the one saved, unavailable where it falls outside the bounds
+  const today = workspaceToday();
+  const toOption = (key: ClosedRangePresetKey) => {
+    const { from, to } = resolveRangePreset(key, today, weekStartsOn);
+    return {
+      key,
+      label: rangePresetLabel(key, code),
+      active: key === savedPreset,
+      disabled: !isWithinDays(from, minDate, maxDate) || !isWithinDays(to, minDate, maxDate),
+    };
+  };
+  const presetOptions =
+    presets === false
+      ? []
+      : presets
+        ? presets.map(toOption)
+        : { past: PAST_RANGE_PRESETS.map(toOption), future: FUTURE_CLOSED_RANGE_PRESETS.map(toOption) };
+  const hasPresets = !Array.isArray(presetOptions) || presetOptions.length > 0;
   // Days outside the allowed window can't be picked; the matchers compare whole days, ignoring the time of day
   const disabledDays: Matcher[] = [];
   if (minDate) disabledDays.push({ before: minDate });
@@ -178,27 +266,60 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
       </PopoverTrigger>
 
       <PopoverContent id={popoverId} className="w-auto overflow-hidden p-0" align="start">
-        <Calendar
-          mode="range"
-          selected={shown}
-          defaultMonth={openingMonth(applied, numberOfMonths)}
-          numberOfMonths={numberOfMonths}
-          startMonth={minDate}
-          endMonth={maxDate}
-          disabled={disabledDays.length > 0 ? disabledDays : undefined}
-          onSelect={handleSelect}
-        />
-        <div
-          aria-live="polite"
-          className="flex items-center justify-center gap-2 border-t bg-muted/30 px-3 py-2 text-sm tabular-nums"
-        >
-          <span className={cn(shown?.from ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-            {shown?.from ? formatDay(shown.from) : 'Start date'}
-          </span>
-          <span className="text-muted-foreground">–</span>
-          <span className={cn(shown?.to ? 'font-medium text-foreground' : 'text-muted-foreground')}>
-            {shown?.to ? formatDay(shown.to) : 'End date'}
-          </span>
+        <div dir={layout.direction} className="flex">
+          {hasPresets && (
+            <RangePresetList
+              options={presetOptions}
+              initialSide={
+                Array.isArray(presetOptions) ? 'past' : initialPresetSide(presetOptions, applied?.to, today, 'past')
+              }
+              direction={layout.direction}
+              onPick={(key) => {
+                onChange?.(presetCondition(key));
+                handleOpenChange(false);
+              }}
+            />
+          )}
+          <div className="flex flex-col">
+            <div dir={layout.direction} className="flex items-center justify-center gap-2 border-b p-2">
+              <DateSegments
+                value={shown?.from}
+                onChange={typeFrom}
+                layout={layout}
+                minDay={minDate}
+                maxDay={maxDate}
+                referenceMonth={month ?? shown?.from ?? new Date()}
+                onDraftMonth={setMonth}
+                onFilled={() => toRef.current?.focus()}
+                label={`${label} from`}
+                className={DATE_BAR_CLASS}
+              />
+              <span className="text-muted-foreground">–</span>
+              <DateSegments
+                value={shown?.to}
+                onChange={typeTo}
+                layout={layout}
+                minDay={latest([minDate, shown?.from])}
+                maxDay={maxDate}
+                referenceMonth={month ?? shown?.to ?? new Date()}
+                onDraftMonth={(next) => setMonth(addMonths(next, -(numberOfMonths - 1)))}
+                inputRef={toRef}
+                label={`${label} to`}
+                className={DATE_BAR_CLASS}
+              />
+            </div>
+            <Calendar
+              mode="range"
+              selected={shown}
+              month={month ?? openingMonth(applied, numberOfMonths)}
+              onMonthChange={setMonth}
+              numberOfMonths={numberOfMonths}
+              startMonth={minDate}
+              endMonth={maxDate}
+              disabled={disabledDays.length > 0 ? disabledDays : undefined}
+              onSelect={handleSelect}
+            />
+          </div>
         </div>
       </PopoverContent>
     </Popover>

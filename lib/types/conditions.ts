@@ -20,6 +20,9 @@ export interface FilterCondition {
   field: string;
   operator: FilterOperator;
   value: FilterValue;
+  // The relative choice the value was resolved from (a date filter's "this month" or "today"), resolved again when the
+  // saved state is read so it rolls over; the server filters on the value alone
+  preset?: string;
 }
 
 export interface SortCondition {
