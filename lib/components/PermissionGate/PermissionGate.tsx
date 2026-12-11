@@ -67,11 +67,11 @@ export const PermissionLockIcon: React.FC<{ reason: PermissionLockReason | null;
 }) => {
   switch (reason) {
     case 'RESTRICTED':
-      return <LockKeyhole className={cn('text-destructive', className)} />;
+      return <LockKeyhole className={cn('text-destructive-ink', className)} />;
     case 'SETUP':
-      return <Lock className={cn('text-destructive', className)} />;
+      return <Lock className={cn('text-destructive-ink', className)} />;
     default:
-      return <Lock className={cn('text-warning', className)} />;
+      return <Lock className={cn('text-warning-ink', className)} />;
   }
 };
 

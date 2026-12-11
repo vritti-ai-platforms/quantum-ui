@@ -105,11 +105,11 @@ export const Typography: React.FC<TypographyProps> = ({
       case 'muted':
         return 'text-muted-foreground';
       case 'success':
-        return 'text-green-600 dark:text-green-400';
+        return 'text-success-ink';
       case 'warning':
-        return 'text-yellow-600 dark:text-yellow-400';
+        return 'text-warning-ink';
       case 'error':
-        return 'text-destructive';
+        return 'text-destructive-ink';
       default:
         return 'text-foreground';
     }

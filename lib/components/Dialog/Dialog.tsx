@@ -119,8 +119,8 @@ export function Dialog({
               <span
                 className={cn(
                   'flex size-8 shrink-0 items-center justify-center rounded-lg',
-                  iconVariant === 'destructive' && 'bg-destructive/10 text-destructive',
-                  iconVariant === 'warning' && 'bg-warning/10 text-warning',
+                  iconVariant === 'destructive' && 'bg-destructive/10 text-destructive-ink',
+                  iconVariant === 'warning' && 'bg-warning/10 text-warning-ink',
                   (!iconVariant || iconVariant === 'default') && 'bg-primary/10 text-primary-ink',
                 )}
               >

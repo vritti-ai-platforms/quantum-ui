@@ -233,7 +233,7 @@ function ManageViewsDialog({ tableSlug, open, onClose }: DialogComponentProps) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-7 text-destructive hover:text-destructive"
+                  className="size-7 text-destructive-ink hover:text-destructive-ink"
                   onClick={async () => {
                     const confirmed = await confirm({
                       title: `Delete "${view.name}"?`,

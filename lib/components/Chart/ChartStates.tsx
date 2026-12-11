@@ -24,13 +24,13 @@ export const ChartLoadFailed = ({ error, refetch }: { error: unknown; refetch?: 
 
 // A refetch failed while a chart is drawn: the chart stays, with this note above it
 export const ChartRefreshFailed = ({ refetch }: { refetch?: () => unknown }) => (
-  <div role="alert" className="flex items-center justify-between gap-2 text-xs text-destructive">
+  <div role="alert" className="flex items-center justify-between gap-2 text-xs text-destructive-ink">
     <span className="flex items-center gap-1.5">
       <TriangleAlert className="size-3.5" aria-hidden />
       Couldn't refresh — showing earlier data.
     </span>
     {refetch && (
-      <Button variant="link" size="sm" className="h-auto p-0 text-xs text-destructive" onClick={() => refetch()}>
+      <Button variant="link" size="sm" className="h-auto p-0 text-xs text-destructive-ink" onClick={() => refetch()}>
         Retry
       </Button>
     )}

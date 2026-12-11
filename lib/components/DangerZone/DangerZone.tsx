@@ -45,7 +45,7 @@ export const DangerZone = ({
   return (
     <Card className="border-destructive/50">
       <CardHeader>
-        <CardTitle className="text-destructive flex items-center gap-2">
+        <CardTitle className="text-destructive-ink flex items-center gap-2">
           <AlertTriangle className="size-4" />
           Danger Zone
         </CardTitle>

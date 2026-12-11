@@ -40,7 +40,7 @@ type ResolvedAction = RowAction & { lockTip?: string };
 // Renders a single action as a direct icon button or dialog trigger
 const DirectAction: React.FC<{ action: ResolvedAction; disabledAll?: boolean }> = ({ action, disabledAll }) => {
   const Icon = action.icon;
-  const destructiveClass = action.variant === 'destructive' ? 'text-destructive hover:text-destructive' : '';
+  const destructiveClass = action.variant === 'destructive' ? 'text-destructive-ink hover:text-destructive-ink' : '';
   const dialog = useDialog();
 
   if (action.dialog) {

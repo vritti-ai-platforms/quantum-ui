@@ -6,7 +6,7 @@ export function CharacterLimitPlugin({ maxLength, charset }: { maxLength: number
       maxLength={maxLength}
       charset={charset}
       renderer={(number) => (
-        <div className={`px-1 text-xs ${number.remainingCharacters <= 0 ? 'text-destructive' : 'text-gray-500'}`}>
+        <div className={`px-1 text-xs ${number.remainingCharacters <= 0 ? 'text-destructive-ink' : 'text-gray-500'}`}>
           {number.remainingCharacters}
         </div>
       )}

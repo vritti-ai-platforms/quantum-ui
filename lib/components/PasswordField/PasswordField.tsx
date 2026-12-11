@@ -22,9 +22,9 @@ const getPasswordStrength = (password: string) => {
   if (/[0-9]/.test(password)) strength += 1;
   if (/[^A-Za-z0-9]/.test(password)) strength += 1;
 
-  if (strength < 2) return { label: 'Weak', color: 'text-destructive', bgColor: 'bg-destructive', width: '25%' };
-  if (strength < 4) return { label: 'Fair', color: 'text-warning', bgColor: 'bg-warning', width: '60%' };
-  return { label: 'Strong', color: 'text-success', bgColor: 'bg-success', width: '100%' };
+  if (strength < 2) return { label: 'Weak', color: 'text-destructive-ink', bgColor: 'bg-destructive', width: '25%' };
+  if (strength < 4) return { label: 'Fair', color: 'text-warning-ink', bgColor: 'bg-warning', width: '60%' };
+  return { label: 'Strong', color: 'text-success-ink', bgColor: 'bg-success', width: '100%' };
 };
 
 // PasswordField component - specialized TextField for password inputs
@@ -73,8 +73,8 @@ export const PasswordField = React.forwardRef<HTMLInputElement, PasswordFieldPro
         {/* Password match indicator */}
         {showMatchIndicator && passwordsMatch && !error && (
           <div className="flex items-center gap-1">
-            <CheckCircle className="h-3 w-3 text-success" />
-            <span className="text-[10px] text-success">Passwords match</span>
+            <CheckCircle className="h-3 w-3 text-success-ink" />
+            <span className="text-[10px] text-success-ink">Passwords match</span>
           </div>
         )}
 

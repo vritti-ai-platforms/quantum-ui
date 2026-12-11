@@ -64,7 +64,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({ value, label = 'Copy', c
           className,
         )}
       >
-        {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+        {copied ? <Check className="size-3.5 text-success-ink" /> : <Copy className="size-3.5" />}
       </button>
     </Tooltip>
   );

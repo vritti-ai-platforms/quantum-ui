@@ -10,11 +10,11 @@ const alertVariants = cva(
         default:
           'bg-secondary/20 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-muted-foreground',
         destructive:
-          'bg-destructive/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-destructive',
+          'bg-destructive/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-destructive-ink',
         warning:
-          'bg-warning/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-warning',
+          'bg-warning/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-warning-ink',
         success:
-          'bg-success/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-success',
+          'bg-success/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-success-ink',
         info: 'bg-primary/15 text-foreground *:data-[slot=alert-description]:text-muted-foreground *:[svg]:text-primary-ink',
       },
     },

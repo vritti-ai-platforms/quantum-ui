@@ -157,7 +157,7 @@ const renderMenuItem = (
           disabled={item.disabled}
           className={reasonClassName(
             reason,
-            item.variant === 'destructive' && !lock ? 'text-destructive focus:text-destructive' : undefined,
+            item.variant === 'destructive' && !lock ? 'text-destructive-ink focus:text-destructive-ink' : undefined,
           )}
         >
           <ItemBody
@@ -241,7 +241,7 @@ const renderMenuItem = (
           }}
           className={reasonClassName(
             reason,
-            item.variant === 'destructive' && !lock ? 'text-destructive focus:text-destructive' : undefined,
+            item.variant === 'destructive' && !lock ? 'text-destructive-ink focus:text-destructive-ink' : undefined,
           )}
         >
           <ItemBody label={item.label} icon={item.icon} lock={lock} trailing={lock?.tip} reason={reason} />

@@ -9,10 +9,10 @@ const Toaster = ({ theme, ...props }: ToasterProps) => {
       theme={(theme ?? activeTheme) as ToasterProps['theme']}
       className="toaster group"
       icons={{
-        success: <CheckCircleIcon className="size-4 text-success" />,
-        error: <XCircleIcon className="size-4 text-destructive" />,
-        warning: <AlertTriangleIcon className="size-4 text-warning" />,
-        info: <InfoIcon className="size-4 text-info" />,
+        success: <CheckCircleIcon className="size-4 text-success-ink" />,
+        error: <XCircleIcon className="size-4 text-destructive-ink" />,
+        warning: <AlertTriangleIcon className="size-4 text-warning-ink" />,
+        info: <InfoIcon className="size-4 text-info-ink" />,
         loading: <Loader2Icon className="size-4 animate-spin text-primary-ink" />,
       }}
       toastOptions={{

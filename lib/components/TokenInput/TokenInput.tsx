@@ -154,7 +154,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
                         remove(token);
                       }}
                       aria-label={`Remove ${token}`}
-                      className="flex size-4 items-center justify-center rounded-full text-muted-foreground hover:text-destructive"
+                      className="flex size-4 items-center justify-center rounded-full text-muted-foreground hover:text-destructive-ink"
                     >
                       <X className="size-3.5" />
                     </button>

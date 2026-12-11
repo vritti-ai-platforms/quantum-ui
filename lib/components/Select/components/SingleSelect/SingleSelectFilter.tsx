@@ -190,7 +190,7 @@ export const SingleSelectFilter = forwardRef(
 
     if (!name) {
       return (
-        <span className="inline-flex items-center rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive">
+        <span className="inline-flex items-center rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive-ink">
           Select: missing required `name` prop
         </span>
       );

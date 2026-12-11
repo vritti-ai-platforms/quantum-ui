@@ -136,7 +136,7 @@ function SuccessStep({ result, onClose }: SuccessStepProps) {
     <div className="flex flex-col gap-5 pt-2">
       <div className="flex flex-col items-center gap-1">
         <div className="flex items-center justify-center size-12 rounded-full bg-success/15 mb-1">
-          <CheckCircle2 className="size-6 text-success" />
+          <CheckCircle2 className="size-6 text-success-ink" />
         </div>
         <p className="text-base font-semibold">{result.message}</p>
         <p className="text-sm text-muted-foreground">
@@ -148,7 +148,7 @@ function SuccessStep({ result, onClose }: SuccessStepProps) {
         {(result.created ?? 0) > 0 && (
           <div className="flex items-center gap-2.5">
             <div className="flex items-center justify-center size-8 rounded-lg bg-success/10">
-              <FilePlus2 className="size-4 text-success" />
+              <FilePlus2 className="size-4 text-success-ink" />
             </div>
             <div>
               <p className="text-xl font-semibold leading-none">{result.created}</p>
@@ -209,11 +209,11 @@ function ErrorStep({ result, columns, onBack }: ErrorStepProps) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-2">
         <Badge variant="secondary">{summary.total} total</Badge>
-        <Badge variant="outline" className="text-success border-success/30 bg-success/10">
+        <Badge variant="outline" className="text-success-ink border-success/30 bg-success/10">
           {summary.valid} valid
         </Badge>
         {summary.invalid > 0 && (
-          <Badge variant="outline" className="text-destructive border-destructive/30 bg-destructive/10">
+          <Badge variant="outline" className="text-destructive-ink border-destructive/30 bg-destructive/10">
             {summary.invalid} invalid
           </Badge>
         )}
@@ -241,7 +241,7 @@ function ErrorStep({ result, columns, onBack }: ErrorStepProps) {
                     {row.data[col.key] || <span className="text-muted-foreground">-</span>}
                   </td>
                 ))}
-                <td className="px-3 py-2 text-destructive text-xs">{row.errors.join(', ')}</td>
+                <td className="px-3 py-2 text-destructive-ink text-xs">{row.errors.join(', ')}</td>
               </tr>
             ))}
           </tbody>

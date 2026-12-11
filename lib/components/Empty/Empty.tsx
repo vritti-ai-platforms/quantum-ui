@@ -11,9 +11,9 @@ export interface EmptyProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
 const iconColorMap = {
   muted: 'bg-muted text-muted-foreground',
   primary: 'bg-primary/15 text-primary-ink',
-  success: 'bg-success/15 text-success',
-  destructive: 'bg-destructive/15 text-destructive',
-  warning: 'bg-warning/15 text-warning',
+  success: 'bg-success/15 text-success-ink',
+  destructive: 'bg-destructive/15 text-destructive-ink',
+  warning: 'bg-warning/15 text-warning-ink',
 } as const;
 
 // Renders a centered empty state with optional icon, title, description, and action

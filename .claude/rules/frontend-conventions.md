@@ -30,7 +30,7 @@ import type React from 'react';
 
 ```tsx
 // WRONG
-<button onClick={onBack} className="text-primary">Back</button>
+<button onClick={onBack} className="text-primary-ink">Back</button>
 <button type="submit">Submit</button>
 
 // CORRECT
@@ -46,11 +46,11 @@ import { Button } from '@vritti/quantum-ui/Button';
 ```tsx
 // WRONG
 import { Loader2 } from 'lucide-react';
-<Loader2 className="h-8 w-8 animate-spin text-primary" />
+<Loader2 className="h-8 w-8 animate-spin text-primary-ink" />
 
 // CORRECT
 import { Spinner } from '@vritti/quantum-ui/Spinner';
-<Spinner className="size-8 text-primary" />
+<Spinner className="size-8 text-primary-ink" />
 ```
 
 ## Icons
@@ -192,7 +192,9 @@ Route param must be named `:slug`, not `:id`:
 - Pages call hooks, never services directly
 
 ## Styling
-- NEVER hardcode colors — use design tokens: `text-primary`, `bg-destructive/15`
+- NEVER hardcode colors — use design tokens: `bg-destructive/15` for fills, the ink tone for text and icons
+  (`text-primary-ink`, `text-success-ink`, `text-warning-ink`, `text-info-ink`, `text-destructive-ink`) — the plain token
+  as text fails contrast; text on a solid fill takes `-foreground`
 - NEVER use pixels — use Tailwind classes: `p-4`, `gap-8`, `pt-16`
 - Available tokens: primary, secondary, muted, accent, destructive, warning, success, foreground, background, card, border
 

@@ -124,7 +124,7 @@ export const DateFilter: React.FC<DateFilterProps> = ({
 
   if (!name) {
     return (
-      <span className="inline-flex items-center rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive">
+      <span className="inline-flex items-center rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive-ink">
         DateFilter: missing required `name` prop
       </span>
     );

@@ -252,7 +252,7 @@ export const WithCharacterCounter: Story = {
           description={
             <div className="flex justify-between items-center">
               <span>Maximum {maxLength} characters</span>
-              <span className={isOverLimit ? 'text-destructive' : isNearLimit ? 'text-warning' : ''}>
+              <span className={isOverLimit ? 'text-destructive-ink' : isNearLimit ? 'text-warning-ink' : ''}>
                 {remaining} remaining
               </span>
             </div>

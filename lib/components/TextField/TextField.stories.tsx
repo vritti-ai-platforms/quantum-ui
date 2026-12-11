@@ -363,7 +363,7 @@ export const ValidationWithAdornments: Story = {
         defaultValue="invalid-email"
         error="Please enter a valid email address"
         startAdornment={<Mail className="h-4 w-4 text-muted-foreground" />}
-        endAdornment={<AlertCircle className="h-4 w-4 text-destructive" />}
+        endAdornment={<AlertCircle className="h-4 w-4 text-destructive-ink" />}
       />
       <TextField
         label="Loading State"

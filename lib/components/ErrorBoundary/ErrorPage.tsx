@@ -41,7 +41,7 @@ const ERROR_PAGE_PRESETS: Record<ErrorScreenKey, ErrorPagePreset> = {
   unauthorized: {
     icon: LogOut,
     iconWrapperClassName: 'bg-destructive/15',
-    iconClassName: 'text-destructive',
+    iconClassName: 'text-destructive-ink',
     title: 'Session Expired',
     description: 'Your session has expired. Please log in again.',
     showRetry: false,
@@ -51,7 +51,7 @@ const ERROR_PAGE_PRESETS: Record<ErrorScreenKey, ErrorPagePreset> = {
   forbidden: {
     icon: ShieldX,
     iconWrapperClassName: 'bg-warning/15',
-    iconClassName: 'text-warning',
+    iconClassName: 'text-warning-ink',
     title: 'Access Denied',
     description: 'You do not have permission to view this resource.',
     showRetry: false,
@@ -71,7 +71,7 @@ const ERROR_PAGE_PRESETS: Record<ErrorScreenKey, ErrorPagePreset> = {
   serverError: {
     icon: ServerCrash,
     iconWrapperClassName: 'bg-destructive/15',
-    iconClassName: 'text-destructive',
+    iconClassName: 'text-destructive-ink',
     title: 'Something Went Wrong',
     description: 'An unexpected server error occurred. Please try again.',
     showRetry: true,
@@ -81,7 +81,7 @@ const ERROR_PAGE_PRESETS: Record<ErrorScreenKey, ErrorPagePreset> = {
   networkError: {
     icon: WifiOff,
     iconWrapperClassName: 'bg-warning/15',
-    iconClassName: 'text-warning',
+    iconClassName: 'text-warning-ink',
     title: 'Network Error',
     description: 'Unable to reach the server. Please check your connection and try again.',
     showRetry: true,
@@ -91,7 +91,7 @@ const ERROR_PAGE_PRESETS: Record<ErrorScreenKey, ErrorPagePreset> = {
   unknownError: {
     icon: AlertCircle,
     iconWrapperClassName: 'bg-destructive/15',
-    iconClassName: 'text-destructive',
+    iconClassName: 'text-destructive-ink',
     title: 'Something Went Wrong',
     description: 'An unexpected error occurred.',
     showRetry: true,

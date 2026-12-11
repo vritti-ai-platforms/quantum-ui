@@ -416,7 +416,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
                             aria-hidden
                             className={cn(
                               'ml-1.5 shrink-0 text-xs text-muted-foreground',
-                              outOfBounds && 'text-destructive',
+                              outOfBounds && 'text-destructive-ink',
                             )}
                           >
                             {bound}

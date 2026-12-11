@@ -88,7 +88,7 @@ const FormLabel = forwardRef<HTMLLabelElement, FormLabelProps>((props, ref) => {
   return (
     <FieldLabel
       ref={ref}
-      className={cn(error && 'text-destructive', props.className)}
+      className={cn(error && 'text-destructive-ink', props.className)}
       htmlFor={formItemId}
       {...props}
     />

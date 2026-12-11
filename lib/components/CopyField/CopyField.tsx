@@ -79,7 +79,7 @@ export const CopyField: React.FC<CopyFieldProps> = ({ value, label, description,
             onClick={handleCopy}
             className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
           >
-            {copied ? <Check className="size-4 text-success" /> : <Copy className="size-4" />}
+            {copied ? <Check className="size-4 text-success-ink" /> : <Copy className="size-4" />}
           </Button>
         </Tooltip>
       </div>

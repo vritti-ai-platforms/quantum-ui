@@ -1,3 +1,4 @@
+import { cpSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -19,6 +20,15 @@ export default defineConfig({
       rollupTypes: false,
     }),
     tailwindcss(),
+    // Ships the web fonts as files beside the stylesheet (dist/assets/fonts). Library builds inline every asset the CSS
+    // resolves, so index.css points at ./fonts/, which only exists here at runtime: the consuming app's bundler emits
+    // each font as its own cached file, fetched only when a page uses it (a subset's unicode-range)
+    {
+      name: 'copy-fonts',
+      closeBundle() {
+        cpSync(resolve(__dirname, 'lib/assets/fonts'), resolve(__dirname, 'dist/assets/fonts'), { recursive: true });
+      },
+    },
   ],
   build: {
     lib: {

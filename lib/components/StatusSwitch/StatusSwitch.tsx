@@ -8,7 +8,7 @@ export type StatusSwitchSize = 'sm' | 'md' | 'lg';
 const TONES: Record<StatusSwitchTone, { pill: string; label: string; track: string }> = {
   success: {
     pill: 'border-success/40 bg-success/10',
-    label: 'text-success',
+    label: 'text-success-ink',
     track: 'data-[state=checked]:bg-success',
   },
   primary: {
@@ -18,17 +18,17 @@ const TONES: Record<StatusSwitchTone, { pill: string; label: string; track: stri
   },
   info: {
     pill: 'border-info/40 bg-info/10',
-    label: 'text-info',
+    label: 'text-info-ink',
     track: 'data-[state=checked]:bg-info',
   },
   warning: {
     pill: 'border-warning/40 bg-warning/10',
-    label: 'text-warning',
+    label: 'text-warning-ink',
     track: 'data-[state=checked]:bg-warning',
   },
   destructive: {
     pill: 'border-destructive/40 bg-destructive/10',
-    label: 'text-destructive',
+    label: 'text-destructive-ink',
     track: 'data-[state=checked]:bg-destructive',
   },
 };

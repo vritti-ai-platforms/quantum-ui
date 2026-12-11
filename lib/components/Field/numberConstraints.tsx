@@ -83,7 +83,7 @@ export const BoundAfterValue: React.FC<{ text: string; bound: string; outOfBound
     )}
   >
     <span className="invisible">{text}</span>
-    <span className={cn('ml-1.5 text-xs text-muted-foreground tabular-nums', outOfBounds && 'text-destructive')}>
+    <span className={cn('ml-1.5 text-xs text-muted-foreground tabular-nums', outOfBounds && 'text-destructive-ink')}>
       {bound}
     </span>
   </div>

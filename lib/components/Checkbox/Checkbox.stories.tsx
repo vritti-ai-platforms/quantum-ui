@@ -595,7 +595,7 @@ export const ComplexFormWithErrors: Story = {
           </div>
 
           <div className="border-t pt-4">
-            <h3 className="text-sm font-semibold mb-3 text-destructive">Required Agreements</h3>
+            <h3 className="text-sm font-semibold mb-3 text-destructive-ink">Required Agreements</h3>
             <div className="space-y-3">
               <Checkbox name="terms" label="I accept the terms of service" description="Required to use our service" />
               <Checkbox name="privacy" label="I accept the privacy policy" description="Required for data processing" />

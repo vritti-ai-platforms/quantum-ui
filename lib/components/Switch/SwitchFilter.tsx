@@ -60,7 +60,7 @@ export const SwitchFilter: React.FC<SwitchFilterProps> = ({
 
   if (!name) {
     return (
-      <span className="inline-flex items-center rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive">
+      <span className="inline-flex items-center rounded-md border border-destructive bg-destructive/10 px-3 py-2 text-xs text-destructive-ink">
         SwitchFilter: missing required `name` prop
       </span>
     );

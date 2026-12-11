@@ -31,14 +31,14 @@ export const DataTableLoadFailed = ({
 export const DataTableRefreshFailed = ({ refetch }: { refetch?: () => unknown }) => (
   <div
     role="alert"
-    className="flex items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-3 py-1.5 text-xs text-destructive"
+    className="flex items-center justify-between gap-2 border-b border-destructive/20 bg-destructive/10 px-3 py-1.5 text-xs text-destructive-ink"
   >
     <span className="flex items-center gap-1.5">
       <TriangleAlert className="size-3.5" aria-hidden />
       Couldn't refresh — showing earlier results.
     </span>
     {refetch && (
-      <Button variant="link" size="sm" className="h-auto p-0 text-xs text-destructive" onClick={() => refetch()}>
+      <Button variant="link" size="sm" className="h-auto p-0 text-xs text-destructive-ink" onClick={() => refetch()}>
         Retry
       </Button>
     )}
