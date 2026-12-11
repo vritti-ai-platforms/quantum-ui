@@ -26,7 +26,7 @@ export const TabsSkeleton = ({
           <Skeleton
             // biome-ignore lint/suspicious/noArrayIndexKey: <static list of skeletons, not dynamic>
             key={i}
-            className={cn('h-7 rounded-md', widths[i % widths.length], i === 0 && 'bg-background')}
+            className={cn('h-7 rounded-md', widths[i % widths.length], i === 0 && 'bg-card')}
           />
         ))}
       </div>

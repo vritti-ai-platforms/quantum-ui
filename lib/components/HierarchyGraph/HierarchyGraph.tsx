@@ -148,7 +148,7 @@ function HierarchyGraphInner<T extends HierarchyItem>({
   );
 
   return (
-    <div className={`h-[600px] w-full border rounded-lg bg-background ${className ?? ''}`}>
+    <div className={`h-[600px] w-full border rounded-lg bg-card ${className ?? ''}`}>
       <ReactFlow
         nodes={nodes}
         edges={edges}

@@ -104,7 +104,7 @@ export const LineChartEmpty = ({
           )}
 
           <div className="absolute inset-0 flex items-center justify-center p-4">
-            <div className="flex max-w-xs flex-col items-center gap-2 rounded-lg bg-background px-4 py-3 text-center">
+            <div className="flex max-w-xs flex-col items-center gap-2 rounded-lg bg-card px-4 py-3 text-center">
               <span className="flex size-9 items-center justify-center rounded-full border border-dashed border-border text-muted-foreground">
                 {icon ?? <ChartLine className="size-4" aria-hidden />}
               </span>

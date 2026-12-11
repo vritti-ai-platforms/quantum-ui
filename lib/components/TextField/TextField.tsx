@@ -255,7 +255,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                 {endAdornment && <div className="flex items-center gap-2">{endAdornment}</div>}
                 {isNumberType && !label && <NumberRuleChips integer={integer} positive={positive} nonZero={nonZero} />}
                 {isNumberType && (
-                  <div className="flex h-7 w-4 flex-col overflow-hidden rounded-sm border border-border bg-background">
+                  <div className="flex h-7 w-4 flex-col overflow-hidden rounded-sm border border-border bg-card">
                     <button
                       type="button"
                       tabIndex={-1}

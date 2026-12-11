@@ -227,7 +227,7 @@ export const ValueFilter: React.FC<ValueFilterProps> = ({
             />
             {fieldType === 'number' && (
               <div className="absolute inset-y-0 right-1.5 flex items-center">
-                <div className="flex h-7 w-4 flex-col overflow-hidden rounded-sm border border-border bg-background">
+                <div className="flex h-7 w-4 flex-col overflow-hidden rounded-sm border border-border bg-card">
                   <button
                     type="button"
                     tabIndex={-1}

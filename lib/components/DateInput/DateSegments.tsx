@@ -16,11 +16,11 @@ import {
 
 // A picker's typing field: an input's frame around the boxes, the calendar button sitting at its right
 export const DATE_FIELD_CLASS =
-  'bg-input/30 border-input flex h-9 w-full min-w-0 items-center gap-2 rounded-md border pl-3 pr-10 text-base shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-1 has-[input[aria-invalid=true]]:border-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50 md:text-sm';
+  'bg-input/30 border-input flex h-9 w-full min-w-0 items-center gap-2 rounded-lg border pl-3 pr-10 text-base shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-1 has-[input[aria-invalid=true]]:border-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50 md:text-sm';
 
 // A filter popover's typing bar above its calendar
 export const DATE_BAR_CLASS =
-  'inline-flex h-8 items-center rounded-md border border-input bg-background px-2 text-sm shadow-xs focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-1';
+  'inline-flex h-8 items-center rounded-lg border border-input bg-card px-2 text-sm shadow-xs focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-1';
 
 export const SEGMENT_INPUT_CLASS =
   'bg-transparent p-0 text-center tabular-nums outline-none placeholder:text-muted-foreground disabled:pointer-events-none';

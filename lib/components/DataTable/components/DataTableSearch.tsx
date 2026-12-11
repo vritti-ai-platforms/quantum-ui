@@ -113,10 +113,7 @@ export function DataTableSearch({ columns, search, onSearchChange, searchAll, cl
           animate={{ width: 'auto', opacity: 1 }}
           exit={{ width: 36, opacity: 0 }}
           transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-          className={cn(
-            'flex items-center border border-input rounded-lg bg-background overflow-hidden h-9',
-            className,
-          )}
+          className={cn('flex items-center border border-input rounded-lg bg-card overflow-hidden h-9', className)}
         >
           {/* Column selector */}
           <SingleSelect
@@ -150,7 +147,7 @@ export function DataTableSearch({ columns, search, onSearchChange, searchAll, cl
                 if (e.key === 'Escape') handleCollapse();
               }}
               placeholder={`Search ${selectedLabel.toLowerCase()}...`}
-              className="bg-background text-sm outline-none w-full min-w-35 placeholder:text-muted-foreground text-foreground"
+              className="bg-card text-sm outline-none w-full min-w-35 placeholder:text-muted-foreground text-foreground"
             />
           </div>
 

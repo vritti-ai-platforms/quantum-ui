@@ -96,7 +96,7 @@ export function PageContent({
   return (
     <div
       ref={measured.ref}
-      className={cn('flex w-full overflow-hidden rounded-xl border bg-background', className)}
+      className={cn('flex w-full overflow-hidden rounded-xl border bg-card', className)}
       style={{
         height: isMeasured && measured.height !== undefined ? measured.height : `calc(100vh - ${resolvedOffset}px)`,
       }}

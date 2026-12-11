@@ -124,7 +124,7 @@ export const SearchBar = React.forwardRef<HTMLInputElement, SearchBarProps>(
           }}
           placeholder={placeholder}
           className={cn(
-            'bg-background',
+            'bg-card',
             '[&::-webkit-search-cancel-button]:appearance-none',
             '[&::-webkit-search-decoration]:appearance-none',
             '[&::-webkit-search-results-button]:appearance-none',

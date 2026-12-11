@@ -128,7 +128,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
             onClick={disabled ? undefined : () => inputRef.current?.focus()}
             aria-invalid={!!error}
             className={cn(
-              'flex min-h-11 flex-wrap items-center gap-2 rounded-md border bg-background px-2.5 py-2 text-left',
+              'flex min-h-11 flex-wrap items-center gap-2 rounded-md border bg-card px-2.5 py-2 text-left',
               'focus-within:ring-2 focus-within:ring-ring',
               error && 'border-destructive',
               disabled && 'cursor-not-allowed opacity-50',

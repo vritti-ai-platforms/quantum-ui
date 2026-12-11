@@ -36,7 +36,7 @@ function TabsTrigger({ className, ...props }: React.ComponentPropsWithoutRef<typ
         // colors
         'text-muted-foreground dark:text-muted-foreground',
         // active state
-        'data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:text-foreground data-[state=active]:shadow-sm',
+        'data-[state=active]:bg-card data-[state=active]:text-foreground dark:data-[state=active]:text-foreground data-[state=active]:shadow-sm',
         // transitions
         'transition-all',
         // focus

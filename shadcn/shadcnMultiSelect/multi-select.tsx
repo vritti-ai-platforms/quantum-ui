@@ -113,7 +113,7 @@ function MultiSelectSearch({
 }: MultiSelectSearchProps) {
   return (
     <div data-slot="multi-select-search" className={cn('px-3 py-2', className)}>
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 h-9">
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 h-9">
         <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
         <input
           type="text"

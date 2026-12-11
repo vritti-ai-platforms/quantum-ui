@@ -247,7 +247,7 @@ function TabsView({
                 {value === tab.value && (
                   <motion.span
                     layoutId="tab-pill"
-                    className="absolute inset-0 rounded-md bg-background shadow-sm"
+                    className="absolute inset-0 rounded-md bg-card shadow-sm"
                     transition={{ type: 'spring', visualDuration: 0.3, bounce: 0.05 }}
                   />
                 )}

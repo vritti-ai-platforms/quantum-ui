@@ -35,7 +35,7 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const isReadOnly = readOnly || contentOnly;
   return (
-    <div className={cn('bg-background overflow-hidden rounded-lg border shadow', className)}>
+    <div className={cn('bg-card overflow-hidden rounded-lg border shadow', className)}>
       <LexicalComposer
         initialConfig={{
           ...editorConfig,

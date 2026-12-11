@@ -673,7 +673,7 @@ export function DataTable<TData>({
                                   {isActionsCell && (
                                     <div
                                       aria-hidden
-                                      className="pointer-events-none absolute inset-x-0 top-0 bottom-px bg-background/40 backdrop-blur-sm group-hover:bg-muted/30 group-data-[state=selected]:bg-muted/40"
+                                      className="pointer-events-none absolute inset-x-0 top-0 bottom-px bg-card/40 backdrop-blur-sm group-hover:bg-muted/30 group-data-[state=selected]:bg-muted/40"
                                     />
                                   )}
                                   <div

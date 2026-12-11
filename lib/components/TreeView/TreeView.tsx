@@ -6,7 +6,7 @@ import { cn } from '../../../shadcn/utils';
 import { SortableItem, type SortableItemRenderProps, SortableList } from '../Sortable';
 
 const treeVariants = cva(
-  'group relative rounded-md border border-border/60 bg-background pr-1 transition-colors hover:bg-accent/40',
+  'group relative rounded-md border border-border/60 bg-card pr-1 transition-colors hover:bg-accent/40',
 );
 
 const selectedTreeVariants = cva('border-accent/40 bg-accent/60 text-accent-foreground');
@@ -205,7 +205,7 @@ const TreeSkeleton = ({ rowCount }: { rowCount: number }) => {
     <div aria-hidden="true" className="space-y-1.5">
       {rows.map((row) => {
         return (
-          <div key={row.id} className={cn('h-10 rounded-md border border-border/60 bg-background', row.indentClass)}>
+          <div key={row.id} className={cn('h-10 rounded-md border border-border/60 bg-card', row.indentClass)}>
             <div className="flex h-full items-center px-3">
               <div className="h-4 w-4 rounded-full bg-muted animate-pulse" />
               <div className={cn('ml-2 h-4 rounded bg-muted animate-pulse', row.widthClass)} />
