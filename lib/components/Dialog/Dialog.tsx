@@ -10,17 +10,24 @@ import {
   DialogTrigger as ShadcnDialogTrigger,
 } from '../../../shadcn/shadcnDialog';
 import { cn } from '../../../shadcn/utils';
+import type { DataDialogHandle } from '../../hooks/useDataDialog';
 import type { DialogHandle } from '../../hooks/useDialog';
+import { moveFocusAcross } from '../../utils/focusNavigation';
 
 export interface DialogActionsProps {
   children: React.ReactNode;
   className?: string;
 }
 
-// Standard dialog/form action bar — a top divider with right-aligned buttons that stack on mobile
+// Standard dialog/form action bar — a top divider with right-aligned buttons that stack on mobile; once Tab lands on one
+// of its buttons, ← / → move between them
 export function DialogActions({ children, className }: DialogActionsProps) {
   return (
-    <div className={cn('flex flex-col-reverse gap-2 border-t px-6 pt-4 pb-6 sm:flex-row sm:justify-end', className)}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: the arrows move between the bar's own buttons
+    <div
+      className={cn('flex flex-col-reverse gap-2 border-t px-6 pt-4 pb-6 sm:flex-row sm:justify-end', className)}
+      onKeyDown={(event) => moveFocusAcross(event, event.currentTarget)}
+    >
       {children}
     </div>
   );
@@ -68,34 +75,53 @@ function ensureEscapeManager() {
   );
 }
 
-export interface DialogProps {
+interface DialogHeaderProps {
+  icon: LucideIcon;
+  iconVariant?: 'default' | 'destructive' | 'warning';
+  badgeSlot?: React.ReactNode;
+  className?: string;
+}
+
+export interface DialogProps extends DialogHeaderProps {
   handle: DialogHandle;
   anchor?: (open: () => void) => React.ReactNode;
   content?: (close: () => void) => React.ReactNode;
   trigger?: React.ReactNode;
-  icon: LucideIcon;
-  iconVariant?: 'default' | 'destructive' | 'warning';
   title: React.ReactNode;
   description: React.ReactNode;
-  badgeSlot?: React.ReactNode;
   children?: React.ReactNode;
-  className?: string;
 }
 
-// Composite dialog — controlled by a useDialog() handle
-export function Dialog({
-  handle,
-  anchor,
-  content,
-  trigger,
+// A dialog opened for one thing (useDataDialog): render, the title and the description receive what it was opened with
+export interface DataDialogProps<T> extends DialogHeaderProps {
+  handle: DataDialogHandle<T>;
+  render: (close: () => void, data: T) => React.ReactNode;
+  title: React.ReactNode | ((data: T) => React.ReactNode);
+  description: React.ReactNode | ((data: T) => React.ReactNode);
+}
+
+interface DialogShellProps extends DialogHeaderProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  opener?: React.ReactNode;
+  title: React.ReactNode;
+  description: React.ReactNode;
+  children: React.ReactNode;
+}
+
+// The frame every dialog shares: its header (icon, title, badge, description) over the content it is given
+function DialogShell({
+  open,
+  onOpenChange,
+  opener,
   icon: Icon,
   iconVariant = 'default',
   title,
   description,
   badgeSlot,
-  children,
   className,
-}: DialogProps) {
+  children,
+}: DialogShellProps) {
   const contentRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -104,8 +130,8 @@ export function Dialog({
   }, []);
 
   return (
-    <ShadcnDialog open={handle.isOpen} onOpenChange={handle.onOpenChange}>
-      {anchor ? anchor(handle.open) : trigger && <ShadcnDialogTrigger asChild>{trigger}</ShadcnDialogTrigger>}
+    <ShadcnDialog open={open} onOpenChange={onOpenChange}>
+      {opener}
       <ShadcnDialogContent
         ref={contentRef}
         className={cn('flex max-h-[95vh] flex-col gap-0 p-0', className)}
@@ -132,13 +158,51 @@ export function Dialog({
           </ShadcnDialogTitle>
           <ShadcnDialogDescription>{description}</ShadcnDialogDescription>
         </ShadcnDialogHeader>
-        {content ? (
-          content(handle.close)
-        ) : (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">{children}</div>
-        )}
+        {children}
       </ShadcnDialogContent>
     </ShadcnDialog>
+  );
+}
+
+// A header text, or the one a data dialog builds from what it was opened with
+function headerText<T>(text: React.ReactNode | ((data: T) => React.ReactNode), data: T): React.ReactNode {
+  return typeof text === 'function' ? text(data) : text;
+}
+
+// Composite dialog — controlled by a useDialog() handle, or by a useDataDialog() handle with a render that receives
+// what the dialog was opened with
+export function Dialog(props: DialogProps): React.JSX.Element;
+export function Dialog<T>(props: DataDialogProps<T>): React.JSX.Element;
+export function Dialog<T>(props: DialogProps | DataDialogProps<T>): React.JSX.Element {
+  if ('render' in props) {
+    const { handle, render, title, description, ...header } = props;
+    const { payload } = handle;
+    return (
+      <DialogShell
+        {...header}
+        open={handle.isOpen && payload !== null}
+        onOpenChange={handle.onOpenChange}
+        title={payload && headerText(title, payload.data)}
+        description={payload && headerText(description, payload.data)}
+      >
+        {payload && render(handle.close, payload.data)}
+      </DialogShell>
+    );
+  }
+  const { handle, anchor, content, trigger, children, ...header } = props;
+  return (
+    <DialogShell
+      {...header}
+      open={handle.isOpen}
+      onOpenChange={handle.onOpenChange}
+      opener={anchor ? anchor(handle.open) : trigger && <ShadcnDialogTrigger asChild>{trigger}</ShadcnDialogTrigger>}
+    >
+      {content ? (
+        content(handle.close)
+      ) : (
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 py-4">{children}</div>
+      )}
+    </DialogShell>
   );
 }
 

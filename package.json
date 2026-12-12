@@ -5,7 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.8.3",
+  "version": "0.8.4",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -163,6 +163,10 @@
     "./SegmentedProgress": {
       "types": "./dist/lib/components/SegmentedProgress/index.d.ts",
       "import": "./dist/components/SegmentedProgress.js"
+    },
+    "./Timeline": {
+      "types": "./dist/lib/components/Timeline/index.d.ts",
+      "import": "./dist/components/Timeline.js"
     },
     "./CheckboxGroup": {
       "types": "./dist/lib/components/CheckboxGroup/index.d.ts",

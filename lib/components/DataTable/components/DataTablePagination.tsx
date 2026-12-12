@@ -87,6 +87,7 @@ export function DataTablePagination<TData>({
             className="size-8"
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
+            aria-keyshortcuts="["
           >
             <span className="sr-only">Go to previous page</span>
             <ChevronLeft className="size-4" />
@@ -135,6 +136,7 @@ export function DataTablePagination<TData>({
             className="size-8"
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
+            aria-keyshortcuts="]"
           >
             <span className="sr-only">Go to next page</span>
             <ChevronRight className="size-4" />

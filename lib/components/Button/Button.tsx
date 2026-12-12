@@ -1,8 +1,9 @@
 import type React from 'react';
-import { forwardRef } from 'react';
+import { forwardRef, useCallback, useRef } from 'react';
 import { buttonVariants, Button as ShadcnButton } from '../../../shadcn/shadcnButton';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../shadcn/shadcnTooltip';
 import { cn } from '../../../shadcn/utils';
+import { useTableShortcut } from '../../utils/tableShortcuts';
 import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate';
 import { Spinner } from '../Spinner';
 
@@ -13,6 +14,10 @@ export interface ButtonProps extends React.ComponentProps<typeof ShadcnButton> {
   endAdornment?: React.ReactNode;
   disabledTip?: string;
   permission?: string;
+  // in a DataTable (its toolbar, a dialog it opens): a key that presses this button while the table is the one in use
+  // — 'n' for its Add action. The table shows the key on the button and lists it on its shortcut sheet under the
+  // button's text; outside a DataTable it does nothing
+  shortcut?: string;
 }
 
 // Button with built-in loading state, adornment support, and optional permission gating
@@ -27,6 +32,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       disabled,
       disabledTip,
       permission,
+      shortcut,
       className,
       asChild,
       ...props
@@ -35,6 +41,28 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ) => {
     const gate = usePermission(permission);
     const { granted, locked, reason } = gate;
+    const ownRef = useRef<HTMLButtonElement | null>(null);
+    const setRef = useCallback(
+      (node: HTMLButtonElement | null) => {
+        ownRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      },
+      [ref],
+    );
+    useTableShortcut(
+      shortcut
+        ? {
+            combos: [shortcut],
+            label: typeof children === 'string' ? children : (props['aria-label'] ?? 'Action'),
+            group: 'Table',
+            run: () => ownRef.current?.click(),
+            enabled: !locked && !disabled && !isLoading,
+            // a button the role doesn't grant isn't there, so neither is its key
+            hidden: !granted,
+          }
+        : null,
+    );
 
     // render = role: the role doesn't grant this action, so the control doesn't exist for this user
     if (!granted) {
@@ -47,8 +75,9 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const button = (
       <ShadcnButton
-        ref={ref}
+        ref={setRef}
         asChild={asChild}
+        aria-keyshortcuts={shortcut}
         disabled={disabled || isLoading || locked}
         aria-busy={isLoading}
         className={cn(isLoading && 'cursor-wait', className)}

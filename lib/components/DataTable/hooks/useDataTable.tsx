@@ -5,7 +5,7 @@ import pluralize from 'pluralize-esm';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FilterCondition } from '../../../types/conditions';
 import type { DensityType, TableState } from '../../../types/table-state';
-import { hasEveryDefault, holdsResetDefaults, readValue, withDefaults } from '../../../utils/conditions';
+import { hasEveryDefault, holdsResetDefaults, readValue, readValues, withDefaults } from '../../../utils/conditions';
 import { holdsRolledPresets, withRolledPresets } from '../../DateInput/rangePresets';
 import { DEFAULT_SELECTION_LIMIT, withinSelectionLimit } from '../selectionLimit';
 import { useDataTableStore } from '../store/store';
@@ -182,6 +182,7 @@ export function useDataTable<TData>({
   }, [loadedSlug, slug, defaults, resetOnOpen, context, panel, setContext, setFilter]);
 
   const contextValue = useCallback((field: string) => readValue(context, field), [context]);
+  const contextValues = useCallback((field: string) => readValues(context, field), [context]);
 
   // The context the server echoes back — the one the rows on screen were fetched with
   const echoedContext = serverState?.state?.filters.context;
@@ -263,6 +264,7 @@ export function useDataTable<TData>({
       setFilter,
       setContext: setUserContext,
       contextValue,
+      contextValues,
       defaultContext: defaults,
       isAwaitingDefaults,
       isLoaded: isReady,
@@ -288,6 +290,7 @@ export function useDataTable<TData>({
       setFilter,
       setUserContext,
       contextValue,
+      contextValues,
       defaults,
       isAwaitingDefaults,
       isReady,

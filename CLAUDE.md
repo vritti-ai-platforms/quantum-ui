@@ -317,6 +317,45 @@ const dialog = useDialog();
 // dialog.isOpen    — current state
 ```
 
+### `DialogActions`
+A dialog's action bar (Cancel / Save …): a divider with the buttons right-aligned, stacked on mobile. Once Tab lands on
+one of its buttons, ← / → move between them (the way the page reads). Put a dialog's buttons in it rather than a
+hand-made row, so they get this.
+
+### `useConfirm` — work the confirm button does
+`confirm({ …, onConfirm: () => mutation.mutateAsync(…) })` keeps the dialog open with its confirm button loading (and
+Cancel off) until the promise settles: it closes and resolves `true` on success, stays open to retry or cancel on
+failure. `RowActions` items and `DangerZone` with `confirm` do this for an `onClick` that returns a promise.
+
+### `useDataDialog`
+A dialog opened for one thing at a time — a row, a timeline bar, a gap. `open(data)` opens it with that data; `Dialog`
+takes `render` (instead of `content`) and receives it, and `title` / `description` may be functions of it. Never pair
+`useDialog()` with a `useState` holding what the dialog is about.
+
+```typescript
+const editDialog = useDataDialog<PriceRow>();
+// editDialog.open(row)
+<Dialog
+  handle={editDialog}
+  icon={Pencil}
+  title={(row) => `${row.name} · Price`}
+  description="…"
+  render={(close, row) => <EditPriceDialog price={row} onSuccess={close} onCancel={close} />}
+/>
+```
+
+The dialog keeps the last data after it closes, so its content stays while it animates out. It opens only through
+`open(data)` — no `trigger` or `anchor`.
+
+### `Form` — a field's own `onChange`
+A field inside `<Form>` keeps its own `onChange`: it runs after the form's, with the same value. React to a field there
+— clear a dependent field (`form.resetField`), make a date follow another — never in a `useEffect` watching it.
+
+```tsx
+<CurrencyField name="unitPrice" onChange={() => form.resetField('mrpId')} />
+<DatePicker name="orderDate" onChange={(date) => { if (date && !form.getFieldState('taxDate').isDirty) form.setValue('taxDate', date); }} />
+```
+
 ### `useDialogLink` + `dialogLink`
 Opens a page's dialog when the user arrives through a link, once, with prefilled values. `dialogLink(flag, values, extra?)`
 builds the query string; `useDialogLink(handle, flag, { keys, enabled })` opens `handle`, returns `{ prefill }` (empty
@@ -353,7 +392,7 @@ fall back to a fixed height then. Used by `PageContent mode="stepper"`, `DataTab
 ```typescript
 import { useMeasuredHeight } from '@vritti/quantum-ui/hooks';
 const box = useMeasuredHeight<HTMLDivElement>({ enabled, bottomGap: 24, minHeight: 320 });
-<div ref={box.ref} style={{ height: box.height ?? 'calc(100vh - 355px)' }} />
+<div ref={box.ref} style={{ height: box.height ?? 'calc(100vh - 347px)' }} />
 ```
 
 ---
@@ -446,8 +485,78 @@ The DropdownMenu tracks `activeDialogId` internally and renders all dialog-type 
   or `selectFirst` then fills the gap. Works the same in table panel filters, DataTable context bars and `<ContextBar>`.
 - **`useSelect` is internal** to `Select` / `SelectFilter` and is not exported. A form that needs the option a select
   holds (its additionals) passes a `useContextState()` instance as the select's `context` and reads `selectedOption`.
+- **Toolbar** (one row): the context bar on the left; on the right the search, the filter toggle, the **View menu**,
+  import/export and `toolbarActions`. The search is always open and compact (its field 160px, 256px while it has the keyboard; a longer column name widens the bar to the left);
+  `/` jumps into it — only the table last used (else the one most on screen) answers, only one inside an open
+  dialog/popover while one is open, never while a field has the keyboard, and never while `useBarcodeScanner` listens
+  (`holdSearchShortcut` in `lib/utils/searchShortcut.ts`). The View menu (`DataTableViewMenu`) names the view in use (a
+  dot while it has unsaved changes) and opens on two panes: the saved views (Default = the table as built, a ⋯ per own
+  view for Rename / Share / Delete, Save / Save as New View / Discard while changed, New View) and the layout of the view
+  in use (row density, columns to drag / pin / hide, Lock column sizes, and a separate Reset each for visibility —
+  back to how the table starts its columns, `meta.hidden` ones hidden — pins (the tick column stays pinned), widths and
+  order). Its
+  dialogs render outside the popover, which closes as they open.
+- **Keyboard shortcuts** (`lib/utils/tableShortcuts.ts`): every DataTable answers keys while it's the table in use (the
+  same rule as `/`; ignored while a field has the keyboard, inside an open menu / list / dialog the table isn't in, and
+  while `useBarcodeScanner` listens — `holdTableShortcuts`). Rows: ↑/↓ or J/K highlight a row (a click highlights it
+  too), Enter runs its `RowActions` item with `id: 'view'` (else, like `.`, moves the keyboard onto the row's own
+  action buttons — ← / → or Tab between them, Enter presses, the ⋮ opens its menu); E runs its `id: 'edit'` action and
+  Delete / Backspace its `id: 'delete'` action, pressed as a click would (its dialog, its confirm), the delete always
+  confirmed — the standard "Delete?" when the action has no confirm of its own. Selection: X / Space tick the row, Shift+X ticks the range from the last one, Mod+A the page, Esc clears the
+  selection (else the highlight). Table: `/` search, C context, F filters, `[` / `]` pages, R refresh, `?` the shortcut sheet
+  (every shortcut the table has; faded when it doesn't apply right now). Views: V the View menu, Alt+1…9 the saved
+  views, Alt+0 Default. A page's Add button opts in with `<Button shortcut="n">` (any Button inside the table's tree;
+  pressed by click, so gating and disabled state hold). Parts of a table add their own with `useTableShortcut(s)`
+  (`{ combos, label, group, run, enabled?, hidden? }`); a row's actions reach the keyboard through
+  `useRowShortcutTarget`. The search is the only control showing its key (`/`, while it's empty and doesn't have the keyboard, and not
+  while another table has the keys); `?` is how users find the rest.
+- **Everything works without a mouse**: C opens the first context picker (Tab moves to the next; Enter opens it); F
+  opens the filter panel with the keyboard on its first filter (Tab between filters, Enter opens one, Esc closes the
+  panel back onto the filter button); V opens the View menu on the view in use (↑ / ↓ / Home / End move through it,
+  `moveFocusWithArrows`; Esc returns to the button). Any panel that opens from a key moves the keyboard into itself,
+  and closing it returns the keyboard to what opened it. Date filters (`DateFilter`, `DateRangeFilter`) open on the
+  typed date's first box: Enter applies what's typed (a range's start moves on to its end until both are set), ↓ moves
+  into the calendar (arrows + Enter pick a day) — `DateSegments` `onEnter`. See the `KeyboardShortcuts` story.
+- **Column `meta`**: `grow` (takes the width the other columns leave), `hidden` (starts hidden until the user shows
+  it), `label` (names a column whose header is a node, for the column settings and export), `groupControls` (a column
+  group whose header holds controls instead of a label: they sit on the group's bracket in a taller group row, e.g. a
+  timeline's window) and `flush` — the cell
+  renders its content edge to edge, with no density padding and no centring wrapper, so a cell drawing across its whole
+  width (a timeline, an inline bar) lines up with a header that fills its cell the same way (`absolute inset-0`; the
+  header cell is `relative`). See the `FlushColumn` story.
+- **Row reorder**: put `getDragHandleColumn()` first in the columns and pass `rowReorder={{ onMove, disabledReason?,
+  canMove? }}`. A drop is reported once as a `RowMove` — `{ id, anchorId, type }`, `type` `AFTER` when the row moved down
+  onto `anchorId`, `BEFORE` when it moved up (`MoveTypeValues`, the same as api-sdk's) — ids of the rows on screen; send it as is (api-sdk `MoveDto` /
+  `moveToKey` place the row next to that anchor in the whole list, so filters and pages don't matter), then refetch.
+  `disabledReason` disables every grip with that tip (pass it while the table is sorted by anything but its order);
+  a row `canMove` refuses has no grip and takes no drops. Pointer (5px to start) and keyboard (focus the grip, space,
+  arrows, space). Auto-scroll is off: a dragged row grows the scroll box it sits in, which made it run away; the
+  wheel still scrolls. See the `RowReorder` story.
 - **Types**: conditions (`FilterCondition`, operators, `SortCondition`, `SearchState`) live in `types/conditions`; a
   table's saved state (`TableState`, `TableFilters`, `DensityType`, `EMPTY_TABLE_STATE`) in `types/table-state`.
+
+## Timeline — periods along a month axis (`@vritti/quantum-ui/Timeline`)
+
+Rows of dated periods (rules, rates, validity) drawn along a shared month axis. It draws only: the page works out each
+row's segments (`{ id, from, to, label, tone, hatched?, icon?, tooltip? }`, ISO days, null = open) and passes them in.
+
+- **In a DataTable**: `timelineColumn({ controls: { state, legend?, legendNote? }, marker?, getSegments, getRowLabel,
+  gapLabel?, onSegmentClick?, onGapClick? })` returns a column whose header is the axis (`TimelineAxis`) and whose cells
+  are the rows' tracks (`TimelineTrack`), under a column group whose header holds the window's controls
+  (`TimelineWindowBar`: the months in view between earlier / later, then zoom, Today and the Key) — never put them in
+  the toolbar. Pass `window` (+ `today`) instead of `controls` for a fixed window. It is `meta.flush` + `meta.grow`, so
+  the bars line up with the axis and the column takes the width the others leave; paging, filters, search and row drag
+  work as on any table.
+- **The window**: `useTimelineWindow(today, months = 12)` (opens a month before today) gives the state; `today` is the
+  workspace's (`isoTodayDate(workspaceTimeZone())`); `marker` adds a second line (an as-of date).
+  `TimelineWindowControls` lays the same controls out for a timeline outside a table.
+- **Tones**: `primary` / `primary-muted` / `primary-soft` for an order or emphasis, `success` / `warning` /
+  `destructive` / `neutral` for states (soft fills, `-ink` text); `hatched` for a state that must not rely on colour
+  (blocked). Give a `TimelineLegend` beside every timeline. Open ends fade into the edge; `gapLabel` draws the periods
+  with nothing set as dashed, clickable gaps.
+- Positions use `inset-inline-start`, so a right-to-left locale mirrors the axis; month names come from the locale.
+- Geometry is pure and tested (`geometry.ts`: `placePeriod`, `monthTicks`, `gapsBetween`, `shiftWindow`). Stories:
+  `Timeline/SourcingRules` (DataTable with row drag and an as-of marker) and `Timeline/Standalone`.
 
 ## Charts — the `useChart` contract
 

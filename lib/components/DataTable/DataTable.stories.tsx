@@ -7,15 +7,18 @@ import { EMPTY_TABLE_STATE } from '../../types/table-state';
 import { filter } from '../../utils/filter';
 import { isoTodayDate } from '../../utils/timezone';
 import { Button } from '../Button';
+import { ConfirmHost } from '../ConfirmHost';
 import { DateFilter } from '../DateFilter';
+import { DateRangeFilter } from '../DateRangePicker';
 import { PageHeader } from '../PageHeader';
 import { SelectFilter } from '../Select';
 import { ValueFilter } from '../ValueFilter';
+import { getDragHandleColumn } from './components/DataTableRowReorder';
 import { RowActions } from './components/RowActions';
 import { DataTable } from './DataTable';
 import { useDataTable } from './hooks/useDataTable';
 import { useDataTableStore } from './store/store';
-import type { DataTableProps } from './types';
+import { type DataTableProps, MoveTypeValues, type RowMove } from './types';
 import { getSelectionColumn } from './utils';
 
 // ─── Sample data ───
@@ -438,4 +441,201 @@ export const LiveFiltersAndContext: Story = {
       <ReopenableContextTable />
     </div>
   ),
+};
+
+// ─── Flush column ───
+// meta.flush drops a cell's padding and centring wrapper, so a cell drawing across its whole width lines up with a
+// header that fills its cell the same way (absolute inset-0): each bar ends at its amount on the scale above it.
+
+const SCALE_MAX = 1000;
+const SCALE_TICKS = [0, 250, 500, 750];
+
+const flushColumns: ColumnDef<Payment, unknown>[] = [
+  { accessorKey: 'id', header: 'ID', enableSorting: false, size: 120 },
+  { accessorKey: 'email', header: 'Email', size: 220 },
+  {
+    id: 'amountBar',
+    header: () => (
+      <div className="absolute inset-0">
+        {SCALE_TICKS.map((tick) => (
+          <span
+            key={tick}
+            className="absolute top-1/2 -translate-y-1/2 border-l border-border pl-1 text-xs text-muted-foreground"
+            style={{ left: `${(tick / SCALE_MAX) * 100}%` }}
+          >
+            {tick}
+          </span>
+        ))}
+      </div>
+    ),
+    cell: ({ row }) => (
+      <div className="relative h-10">
+        <div
+          className="absolute inset-y-2.5 left-0 rounded-r-sm bg-primary"
+          style={{ width: `${(row.original.amount / SCALE_MAX) * 100}%` }}
+        />
+      </div>
+    ),
+    meta: { grow: true, flush: true, label: 'Amount' },
+    enableSorting: false,
+    enableHiding: false,
+    enableResizing: false,
+    size: 360,
+  },
+];
+
+function FlushColumnStory() {
+  const table = useDataTable({
+    columns: flushColumns,
+    slug: 'story-flush',
+    label: 'Payments',
+    query: { data: { result: sampleData, count: sampleData.length } },
+    enableRowSelection: false,
+  });
+  return <DataTable table={table} enableViews={false} />;
+}
+
+export const FlushColumn: Story = {
+  render: () => <FlushColumnStory />,
+};
+
+// ─── Row reorder ───
+// getDragHandleColumn + rowReorder: drag a row by its grip (or focus the grip, space, arrows, space). Each drop is
+// reported once as { id, anchorId, type: 'BEFORE' | 'AFTER' } — what a page sends to the server, which re-reads the list. A row
+// canMove refuses has no grip; disabledReason (here: while sorted by name) disables every grip with that tip.
+
+interface Supplier {
+  id: string;
+  name: string;
+  blocked?: boolean;
+}
+
+const supplierRows: Supplier[] = [
+  { id: 's1', name: 'Agro Spice Traders' },
+  { id: 's2', name: 'Bharat Foods' },
+  { id: 's3', name: 'Coastal Imports' },
+  { id: 's4', name: 'Ganga Wholesale', blocked: true },
+  { id: 's5', name: 'Fresh Harvest Co' },
+  { id: 's6', name: 'Indus Traders' },
+];
+
+const supplierColumns: ColumnDef<Supplier, unknown>[] = [
+  getDragHandleColumn<Supplier>(),
+  { accessorKey: 'name', header: 'Supplier', enableSorting: false },
+  {
+    id: 'state',
+    header: 'Rule',
+    enableSorting: false,
+    cell: ({ row }) => (row.original.blocked ? 'Blocked' : 'Allowed'),
+  },
+];
+
+function RowReorderStory() {
+  const [rows, setRows] = useState(supplierRows);
+  const [byName, setByName] = useState(false);
+  const [lastMove, setLastMove] = useState<RowMove | null>(null);
+  const shown = byName ? [...rows].sort((a, b) => a.name.localeCompare(b.name)) : rows;
+  const table = useDataTable({
+    columns: supplierColumns,
+    slug: 'story-row-reorder',
+    label: 'Suppliers',
+    query: { data: { result: shown, count: shown.length } },
+    enableRowSelection: false,
+  });
+
+  // Stands in for the server: puts the row next to its anchor in the whole list
+  const applyMove = (move: RowMove) => {
+    setLastMove(move);
+    setRows((current) => {
+      const moved = current.find((row) => row.id === move.id);
+      const rest = current.filter((row) => row.id !== move.id);
+      if (!moved) return current;
+      const anchor = rest.findIndex((row) => row.id === move.anchorId);
+      rest.splice(move.type === MoveTypeValues.AFTER ? anchor + 1 : anchor, 0, moved);
+      return rest;
+    });
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-3 text-sm">
+        <Button size="sm" variant="outline" onClick={() => setByName((value) => !value)}>
+          {byName ? 'Sort by order' : 'Sort by name'}
+        </Button>
+        <span className="text-muted-foreground">Last move: {lastMove ? JSON.stringify(lastMove) : 'none yet'}</span>
+      </div>
+      <div className="h-[420px]">
+        <DataTable
+          table={table}
+          mode="fill"
+          enableViews={false}
+          rowReorder={{
+            onMove: applyMove,
+            disabledReason: byName ? 'Sort by order to drag rows' : undefined,
+            canMove: (row) => !row.blocked,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export const RowReorder: Story = {
+  render: () => <RowReorderStory />,
+};
+
+// ─── Keyboard shortcuts ───
+
+const shortcutColumns: ColumnDef<Payment, unknown>[] = [getSelectionColumn<Payment>(), ...wideColumns];
+
+// Every DataTable answers keys while it's the table in use: ↑/↓ (J/K) highlight a row, Enter runs its View action, "."
+// opens its actions, X/Space ticks it, F filters, [ / ] pages, R refreshes, N presses the Add button, ? lists them all
+function KeyboardShortcutsStory() {
+  const [log, setLog] = useState('Press ? for the shortcut sheet');
+  const table = useDataTable({
+    columns: shortcutColumns,
+    slug: 'story-shortcuts',
+    label: 'Payments',
+    query: { data: { result: tallData, count: tallData.length }, refetch: () => setLog('Refreshed') },
+  });
+  return (
+    <div className="space-y-2">
+      <ConfirmHost />
+      <p className="text-sm text-muted-foreground">{log}</p>
+      <DataTable
+        table={table}
+        mode="page"
+        enableViews={false}
+        searchConfig={{ columns: [{ id: 'email', label: 'Email' }] }}
+        contextBar={
+          <>
+            {statusFilter('context')}
+            <DateFilter name="asOf" label="As of" mode="context" />
+          </>
+        }
+        filters={[
+          <DateRangeFilter key="paidOn" name="paidOn" label="Paid on" />,
+          <ValueFilter key="email" name="email" label="Email" fieldType="string" />,
+          <SelectFilter
+            key="id"
+            name="id"
+            label="Payment"
+            options={sampleData.map((p) => ({ value: p.id, label: p.id }))}
+            multiple
+          />,
+        ]}
+        toolbarActions={{
+          actions: (
+            <Button size="sm" shortcut="n" onClick={() => setLog('Add Payment pressed')}>
+              Add Payment
+            </Button>
+          ),
+        }}
+      />
+    </div>
+  );
+}
+
+export const KeyboardShortcuts: Story = {
+  render: () => <KeyboardShortcutsStory />,
 };

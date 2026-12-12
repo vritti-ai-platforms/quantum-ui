@@ -9,7 +9,8 @@ export interface DangerZoneProps {
   title: string;
   description: string;
   buttonText: string;
-  onClick: () => void;
+  // a promise (a mutation's mutateAsync) keeps the confirm open with its button loading until the work is done
+  onClick: () => unknown;
   disabled?: boolean;
   isLoading?: boolean;
   warning?: string;
@@ -61,15 +62,17 @@ export const DangerZone = ({
             size="sm"
             permission={permission}
             onClick={() => {
-              if (!confirm) return onClick();
+              if (!confirm) {
+                onClick();
+                return;
+              }
               void askConfirm({
                 title: `${title}?`,
                 description,
                 confirmLabel: buttonText,
                 variant: 'destructive',
                 ...(confirm === true ? {} : confirm),
-              }).then((accepted) => {
-                if (accepted) onClick();
+                onConfirm: async () => onClick(),
               });
             }}
             disabled={disabled}

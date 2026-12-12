@@ -13,6 +13,7 @@ import {
   typedDigits,
   visibleMonthFromParts,
 } from './dateParts';
+import { SegmentInput } from './SegmentInput';
 
 // A picker's typing field: an input's frame around the boxes, the calendar button sitting at its right
 export const DATE_FIELD_CLASS =
@@ -21,9 +22,6 @@ export const DATE_FIELD_CLASS =
 // A filter popover's typing bar above its calendar
 export const DATE_BAR_CLASS =
   'inline-flex h-8 items-center rounded-lg border border-input bg-card px-2 text-sm shadow-xs focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-1';
-
-export const SEGMENT_INPUT_CLASS =
-  'bg-transparent p-0 text-center tabular-nums outline-none placeholder:text-muted-foreground disabled:pointer-events-none';
 
 export const SEGMENT_SEPARATOR_CLASS = 'px-0.5 text-muted-foreground select-none';
 
@@ -50,6 +48,9 @@ export interface DateSegmentsProps {
   onOpenCalendar?: () => void;
   // The last box filled with a date that was taken, so focus can move on (a range's end, a time)
   onFilled?: () => void;
+  // Enter in the boxes: the typed date when it's complete and within the bounds, undefined when every box is empty;
+  // nothing while the typing isn't a date yet. Without it Enter does what it does in the page (a form's submit)
+  onEnter?: (date: Date | undefined) => void;
   // Focus left the boxes
   onLeave?: () => void;
   className?: string;
@@ -74,6 +75,7 @@ export const DateSegments: React.FC<DateSegmentsProps> = ({
   inputRef,
   onOpenCalendar,
   onFilled,
+  onEnter,
   onLeave,
   className,
 }) => {
@@ -108,6 +110,16 @@ export const DateSegments: React.FC<DateSegmentsProps> = ({
   };
 
   const keyDown = (index: number) => (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && onEnter) {
+      e.preventDefault();
+      if (isEmptyDateParts(parts)) {
+        onEnter(undefined);
+        return;
+      }
+      const date = parseDateParts(parts);
+      if (date && isWithinDays(date, minDay, maxDay)) onEnter(date);
+      return;
+    }
     if (e.key === 'ArrowDown' && onOpenCalendar) {
       e.preventDefault();
       onOpenCalendar();
@@ -136,7 +148,8 @@ export const DateSegments: React.FC<DateSegmentsProps> = ({
       {layout.order.map((segment, index) => (
         <Fragment key={segment}>
           {index > 0 && <span className={SEGMENT_SEPARATOR_CLASS}>{layout.separator}</span>}
-          <input
+          <SegmentInput
+            fits={[layout.placeholders[segment], '0'.repeat(DATE_SEGMENT_LENGTHS[segment])]}
             ref={(node) => {
               refs.current[segment] = node;
               if (index > 0 || !inputRef) return;
@@ -153,7 +166,6 @@ export const DateSegments: React.FC<DateSegmentsProps> = ({
             maxLength={DATE_SEGMENT_LENGTHS[segment]}
             disabled={disabled}
             aria-invalid={invalid}
-            className={cn(SEGMENT_INPUT_CLASS, segment === 'year' ? 'w-[4.5ch]' : 'w-[2.5ch]')}
             onChange={(e) => type(segment, index, e.target.value)}
             onKeyDown={keyDown(index)}
           />

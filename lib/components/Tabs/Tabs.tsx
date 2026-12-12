@@ -238,7 +238,7 @@ function TabsView({
                   'text-muted-foreground',
                   'data-[state=active]:text-foreground',
                   'transition-colors duration-150',
-                  'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+                  'outline-none',
                   'disabled:pointer-events-none disabled:opacity-50',
                   "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
                   tab.className,
@@ -254,6 +254,11 @@ function TabsView({
                 <span className="relative z-10">
                   <TabLabel tab={tab} />
                 </span>
+                {/* The focus ring on a layer above the sliding pill, which would otherwise cover it as it moves */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 z-20 rounded-md group-focus-visible:ring-3 group-focus-visible:ring-ring/50"
+                />
               </TabsPrimitive.Trigger>,
               tab,
             ),

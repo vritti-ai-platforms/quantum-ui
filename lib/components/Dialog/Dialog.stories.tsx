@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { Settings } from 'lucide-react';
+import { useDataDialog } from '../../hooks/useDataDialog';
 import { useDialog } from '../../hooks/useDialog';
 import { Button } from '../Button/Button';
-import { Dialog } from './Dialog';
+import { Dialog, DialogActions } from './Dialog';
 
 const meta: Meta<typeof Dialog> = {
   title: 'Components/Dialog',
@@ -80,12 +81,12 @@ export const WithFooter: Story = {
         content={(close) => (
           <>
             <p className="text-sm text-muted-foreground">Review your changes before saving.</p>
-            <div className="flex justify-end gap-2 pt-4">
+            <DialogActions>
               <Button variant="outline" onClick={close}>
                 Cancel
               </Button>
               <Button onClick={close}>Save Changes</Button>
-            </div>
+            </DialogActions>
           </>
         )}
       />
@@ -156,12 +157,12 @@ export const FormDialog: Story = {
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-4">
+            <DialogActions>
               <Button variant="outline" onClick={close}>
                 Cancel
               </Button>
               <Button onClick={close}>Save Changes</Button>
-            </div>
+            </DialogActions>
           </>
         )}
       />
@@ -222,6 +223,43 @@ export const AllProps: Story = {
       >
         <p className="text-sm text-muted-foreground">Dialog body content.</p>
       </Dialog>
+    );
+  },
+};
+
+// A dialog opened for one row: open(data) passes the row, which render, the title and the description receive — no
+// state of the page's own for which row it is
+export const OpenedForARow: Story = {
+  render: () => {
+    const dialog = useDataDialog<{ name: string; city: string }>();
+    const rows = [
+      { name: 'Prapti Medicare', city: 'Hyderabad' },
+      { name: 'SNP Distributors', city: 'Pune' },
+    ];
+    return (
+      <div className="flex gap-2">
+        {rows.map((row) => (
+          <Button key={row.name} variant="outline" onClick={() => dialog.open(row)}>
+            {row.name}
+          </Button>
+        ))}
+        <Dialog
+          handle={dialog}
+          icon={Settings}
+          title={(row) => row.name}
+          description={(row) => `Based in ${row.city}.`}
+          render={(close, row) => (
+            <>
+              <p className="px-6 py-4 text-sm text-muted-foreground">Settings for {row.name}.</p>
+              <DialogActions>
+                <Button variant="outline" onClick={close}>
+                  Close
+                </Button>
+              </DialogActions>
+            </>
+          )}
+        />
+      </div>
     );
   },
 };

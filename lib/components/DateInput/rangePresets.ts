@@ -19,6 +19,7 @@ import {
 import type { FilterCondition } from '../../types/conditions';
 import { dateFnsLocaleFor, getLocale } from '../../utils/locale';
 import { isoTodayDate, workspaceTimeZone } from '../../utils/timezone';
+import { timelinePresetMonths, windowAround, windowRange } from '../Timeline/geometry';
 import { safeLocaleCode } from './dateParts';
 
 // Ranges that end on a day
@@ -224,14 +225,19 @@ const DAY_PRESET_OFFSETS = new Map<string, number>([
 
 const ISO = 'yyyy-MM-dd';
 
-// A condition saved with a preset, moved on to the days the preset stands for today: a `between` range ("this month")
-// or an `equals` day ("today"); the same condition when it already is, or has no preset
+// A condition saved with a preset, moved on to the days the preset stands for today: a `between` range ("this month",
+// a timeline window around today) or an `equals` day ("today"); the same condition when it already is, or has no preset
 export function rolledCondition(condition: FilterCondition, today: Date, weekStartsOn: Day): FilterCondition {
   const { preset, operator } = condition;
   let value: FilterCondition['value'] | undefined;
+  const timelineMonths = timelinePresetMonths(preset);
   if (operator === 'between' && isClosedRangePresetKey(preset)) {
     const { from, to } = resolveRangePreset(preset, today, weekStartsOn);
     value = [format(from, ISO), format(to, ISO)];
+  } else if (operator === 'between' && timelineMonths !== null) {
+    // a timeline window kept around today: its months from the month before today
+    const { start, end } = windowRange(windowAround(format(today, ISO), timelineMonths));
+    value = [start, end];
   } else if (operator === 'equals' && preset !== undefined) {
     const offset = DAY_PRESET_OFFSETS.get(preset);
     if (offset !== undefined) value = format(addDays(today, offset), ISO);

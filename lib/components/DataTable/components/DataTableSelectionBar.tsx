@@ -106,6 +106,7 @@ export function DataTableSelectionBar<TData>({
           size="sm"
           className="h-8 shrink-0 px-1 font-normal text-muted-foreground"
           onClick={selection.clear}
+          aria-keyshortcuts="Escape"
         >
           Clear
         </Button>

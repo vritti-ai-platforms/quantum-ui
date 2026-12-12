@@ -2,11 +2,11 @@
 // step indicator (stepper), or both (stepperTab); compact sits beside a panel, under a form or in a dialog. stepper is
 // measured (see isMeasuredMode); its entry here is only the height before the first measure
 export const DATA_TABLE_MODE_HEIGHTS = {
-  page: 'calc(100vh - 280px)',
-  tab: 'calc(100vh - 320px)',
-  stepper: 'calc(100vh - 355px)',
-  stepperTab: 'calc(100vh - 395px)',
-  compact: 'calc(100vh - 570px)',
+  page: 'calc(100vh - 272px)',
+  tab: 'calc(100vh - 312px)',
+  stepper: 'calc(100vh - 347px)',
+  stepperTab: 'calc(100vh - 387px)',
+  compact: 'calc(100vh - 562px)',
 } as const;
 
 // fill has no viewport height: the table takes its parent's full height, for tables inside a sized box like PageContent

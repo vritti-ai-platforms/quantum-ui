@@ -270,6 +270,8 @@ const renderMenuItem = (
 export const DropdownMenu: React.FC<DropdownMenuProps> = ({
   trigger,
   items,
+  open,
+  onOpenChange,
   modal = false,
   contentClassName,
   align = 'end',
@@ -300,7 +302,7 @@ export const DropdownMenu: React.FC<DropdownMenuProps> = ({
 
   return (
     <>
-      <DropdownMenuRoot modal={modal}>
+      <DropdownMenuRoot modal={modal} open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           {trigger.children ?? (
             <Button variant={trigger.variant} className={trigger.className}>

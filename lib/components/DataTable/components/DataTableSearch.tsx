@@ -1,8 +1,8 @@
 import { ChevronDown, Search, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Kbd } from '../../../../shadcn/shadcnKbd/kbd';
 import { cn } from '../../../../shadcn/utils';
-import { Button } from '../../Button';
+import { TableShortcutsContext, useTableShortcut } from '../../../utils/tableShortcuts';
 import { SingleSelect } from '../../Select';
 import type { SearchColumn, SearchState } from '../types';
 
@@ -16,17 +16,18 @@ interface DataTableSearchProps {
   className?: string;
 }
 
-// Column-specific search with dropdown selector -- collapsed icon button, expanded search bar; a search in the table's
-// state opens it
+// A compact search with a column picker that widens while it has the keyboard; "/" jumps into it when its table is the
+// one keys go to
 export function DataTableSearch({ columns, search, onSearchChange, searchAll, className }: DataTableSearchProps) {
-  const [isExpanded, setIsExpanded] = useState(() => !!search?.value);
-  const focusOnExpand = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  // A search in the table's state, including one restored after mount, opens the bar
-  useEffect(() => {
-    if (search?.value) setIsExpanded(true);
-  }, [search?.value]);
+  // another table on the page has the keys, so "/" wouldn't reach this search: its hint stays hidden
+  const keysElsewhere = useContext(TableShortcutsContext)?.isElsewhere ?? false;
+  useTableShortcut({
+    combos: ['/'],
+    label: 'Search',
+    group: 'Table',
+    run: () => inputRef.current?.focus(),
+  });
 
   const options = useMemo(() => {
     const cols = columns.map((c) => ({ value: c.id, label: c.label }));
@@ -60,17 +61,10 @@ export function DataTableSearch({ columns, search, onSearchChange, searchAll, cl
   // Displayed input value comes from the prop
   const inputValue = search?.columnId === selectedColumnId ? (search?.value ?? '') : '';
 
-  // Focuses the input when the user opens the bar, not when a restored search does
-  useEffect(() => {
-    if (!isExpanded || !focusOnExpand.current) return;
-    focusOnExpand.current = false;
-    inputRef.current?.focus();
-  }, [isExpanded]);
-
-  // Clears the search and collapses
-  function handleCollapse() {
+  // Clears the search and hands the keyboard back to the page
+  function handleClear() {
     onSearchChange(null);
-    setIsExpanded(false);
+    inputRef.current?.blur();
   }
 
   // Switches to a different search column
@@ -84,85 +78,71 @@ export function DataTableSearch({ columns, search, onSearchChange, searchAll, cl
   }
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {!isExpanded ? (
-        <motion.div
-          key="collapsed"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.9 }}
-          transition={{ duration: 0.15 }}
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn('size-8 p-0', className)}
-            onClick={() => {
-              focusOnExpand.current = true;
-              setIsExpanded(true);
-            }}
-          >
-            <Search className="h-4 w-4" />
-            <span className="sr-only">Search</span>
-          </Button>
-        </motion.div>
-      ) : (
-        <motion.div
-          key="expanded"
-          initial={{ width: 36, opacity: 0.5 }}
-          animate={{ width: 'auto', opacity: 1 }}
-          exit={{ width: 36, opacity: 0 }}
-          transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-          className={cn('flex items-center border border-input rounded-lg bg-card overflow-hidden h-8', className)}
-        >
-          {/* Column selector */}
-          <SingleSelect
-            value={selectedColumnId}
-            onChange={(val) => handleColumnChange(String(val))}
-            options={options}
-            contentClassName="w-[160px]"
-            anchor={() => (
-              <button
-                type="button"
-                className="flex items-center gap-1 h-full px-2.5 border-r border-input text-sm capitalize hover:bg-accent/50 transition-colors shrink-0"
-              >
-                {selectedLabel}
-                <ChevronDown className="h-3 w-3 text-muted-foreground" />
-              </button>
-            )}
-          />
-
-          {/* Search input */}
-          <div className="flex items-center px-2 flex-1">
-            <Search className="h-4 w-4 text-muted-foreground mr-2 shrink-0" />
-            <input
-              ref={inputRef}
-              type="text"
-              value={inputValue}
-              onChange={(e) => {
-                const value = e.target.value;
-                onSearchChange(value ? { columnId: selectedColumnId, value } : null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') handleCollapse();
-              }}
-              placeholder={`Search ${selectedLabel.toLowerCase()}...`}
-              className="bg-card text-sm outline-none w-full min-w-35 placeholder:text-muted-foreground text-foreground"
-            />
-          </div>
-
-          {/* Clear button */}
-          <button
-            type="button"
-            onClick={handleCollapse}
-            className="px-2 hover:bg-accent transition-colors h-full"
-            aria-label="Close search"
-          >
-            <X className="h-4 w-4 text-muted-foreground" />
-          </button>
-        </motion.div>
+    <div
+      className={cn(
+        'group/search flex h-8 shrink-0 items-center overflow-hidden rounded-lg border border-input bg-card transition-shadow duration-200',
+        'focus-within:border-ring focus-within:ring-1 focus-within:ring-ring/50',
+        className,
       )}
-    </AnimatePresence>
+    >
+      {/* Column selector, as wide as its label */}
+      <div className="flex h-full shrink-0">
+        <SingleSelect
+          value={selectedColumnId}
+          onChange={(val) => handleColumnChange(String(val))}
+          options={options}
+          contentClassName="w-[160px]"
+          anchor={() => (
+            <button
+              type="button"
+              className="flex h-full shrink-0 items-center gap-1 border-r border-input px-2.5 text-sm capitalize transition-colors hover:bg-accent/50"
+            >
+              {selectedLabel}
+              <ChevronDown className="h-3 w-3 text-muted-foreground" />
+            </button>
+          )}
+        />
+      </div>
+
+      {/* Search input */}
+      {/* The field keeps its own width (wider while typing); a longer column name widens the bar to the left */}
+      <div className="flex w-40 items-center px-2 transition-[width] duration-200 group-focus-within/search:w-64">
+        <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
+        <input
+          ref={inputRef}
+          type="text"
+          value={inputValue}
+          onChange={(e) => {
+            const value = e.target.value;
+            onSearchChange(value ? { columnId: selectedColumnId, value } : null);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') handleClear();
+          }}
+          placeholder={`Search ${selectedLabel.toLowerCase()}...`}
+          aria-keyshortcuts="/"
+          className="w-full min-w-0 bg-card text-sm text-foreground outline-none placeholder:text-muted-foreground"
+        />
+      </div>
+
+      {inputValue ? (
+        <button
+          type="button"
+          onClick={handleClear}
+          className="h-full px-2 transition-colors hover:bg-accent"
+          aria-label="Clear search"
+        >
+          <X className="h-4 w-4 text-muted-foreground" />
+        </button>
+      ) : (
+        // the one key hint a table shows: "/" jumps here; hidden while the search has the keyboard
+        !keysElsewhere && (
+          <Kbd aria-hidden className="me-2 group-focus-within/search:hidden">
+            /
+          </Kbd>
+        )
+      )}
+    </div>
   );
 }
 

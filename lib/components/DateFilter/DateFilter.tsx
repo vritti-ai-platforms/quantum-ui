@@ -1,13 +1,14 @@
 import { format, isValid, parse } from 'date-fns';
 import { CalendarIcon, ChevronDownIcon, X } from 'lucide-react';
 import type React from 'react';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { Calendar } from '../../../shadcn/shadcnCalendar';
 import { Popover, PopoverContent, PopoverTrigger } from '../../../shadcn/shadcnPopover';
 import { cn } from '../../../shadcn/utils';
 import type { FilterCondition } from '../../types/conditions';
 import { DATE_BAR_CLASS, DateSegments } from '../DateInput/DateSegments';
 import { isWithinDays, relativeDayLabel } from '../DateInput/dateParts';
+import { focusCalendarDay } from '../DateInput/focusCalendarDay';
 import { useDateLocale } from '../DateInput/useDateLocale';
 import { useDropOutsideBounds } from '../DateInput/useDropOutsideBounds';
 import {
@@ -73,6 +74,7 @@ export const DateFilter: React.FC<DateFilterProps> = ({
 }) => {
   const popoverId = useId();
   const [open, setOpen] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const { code, locale, date: layout } = useDateLocale();
   const formatOptions = locale ? { locale } : undefined;
   // null is only sent from the inline clear, which renders only when clearable
@@ -173,7 +175,7 @@ export const DateFilter: React.FC<DateFilterProps> = ({
         </button>
       </PopoverTrigger>
 
-      <PopoverContent id={popoverId} className="w-auto overflow-hidden p-0" align="start">
+      <PopoverContent ref={contentRef} id={popoverId} className="w-auto overflow-hidden p-0" align="start">
         <div className="flex justify-center border-b p-2">
           <DateSegments
             value={selected}
@@ -183,6 +185,9 @@ export const DateFilter: React.FC<DateFilterProps> = ({
             maxDay={maxDate}
             referenceMonth={month ?? selected ?? new Date()}
             onDraftMonth={setMonth}
+            // Enter applies the typed day (an empty bar just closes); ↓ moves into the calendar
+            onEnter={(date) => (date ? handleSelect(date) : setOpen(false))}
+            onOpenCalendar={() => focusCalendarDay(contentRef.current)}
             label={label}
             className={DATE_BAR_CLASS}
           />

@@ -1,7 +1,7 @@
 import type React from 'react';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { cn } from '../../../shadcn/utils';
-import { SEGMENT_INPUT_CLASS, SEGMENT_SEPARATOR_CLASS } from './DateSegments';
+import { SEGMENT_SEPARATOR_CLASS } from './DateSegments';
 import {
   TIME_DIGIT_LENGTH,
   type TimeParts,
@@ -13,6 +13,7 @@ import {
   typedDigits,
   typeTimePart,
 } from './dateParts';
+import { SegmentInput } from './SegmentInput';
 
 export interface TimeSegmentsProps {
   // The committed HH:mm (24-hour), or '' for none
@@ -133,7 +134,8 @@ export const TimeSegments: React.FC<TimeSegmentsProps> = ({
               separator && <span className={SEGMENT_SEPARATOR_CLASS}>{separator}</span>
             )}
             {segment === 'period' ? (
-              <input
+              <SegmentInput
+                fits={[layout.periods.am, layout.periods.pm]}
                 ref={setRef}
                 value={parts.hour || parts.minute || value ? layout.periods[parts.period] : ''}
                 placeholder={layout.periods.am}
@@ -141,11 +143,12 @@ export const TimeSegments: React.FC<TimeSegmentsProps> = ({
                 readOnly
                 disabled={disabled}
                 aria-invalid={invalid}
-                className={cn(SEGMENT_INPUT_CLASS, 'w-[4ch] cursor-default')}
+                className="cursor-default"
                 onKeyDown={keyDown(segment, index)}
               />
             ) : (
-              <input
+              <SegmentInput
+                fits={[segment === 'hour' ? 'hh' : 'mm', '0'.repeat(TIME_DIGIT_LENGTH)]}
                 ref={setRef}
                 value={parts[segment]}
                 placeholder={segment === 'hour' ? 'hh' : 'mm'}
@@ -155,7 +158,6 @@ export const TimeSegments: React.FC<TimeSegmentsProps> = ({
                 maxLength={TIME_DIGIT_LENGTH}
                 disabled={disabled}
                 aria-invalid={invalid}
-                className={cn(SEGMENT_INPUT_CLASS, 'w-[2.5ch]')}
                 onChange={(e) => type(segment, index, e.target.value)}
                 onKeyDown={keyDown(segment, index)}
               />

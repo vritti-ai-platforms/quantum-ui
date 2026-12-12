@@ -106,6 +106,9 @@ export interface MenuTriggerProps {
 export interface DropdownMenuProps {
   trigger: MenuTriggerProps;
   items: MenuItem[];
+  // controls whether the menu is open (a menu opened by a keyboard shortcut); uncontrolled when omitted
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   modal?: boolean;
   contentClassName?: string;
   align?: 'start' | 'center' | 'end';

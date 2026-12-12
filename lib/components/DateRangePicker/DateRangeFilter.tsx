@@ -9,6 +9,7 @@ import { cn } from '../../../shadcn/utils';
 import type { FilterCondition } from '../../types/conditions';
 import { DATE_BAR_CLASS, DateSegments } from '../DateInput/DateSegments';
 import { isWithinDays, latest } from '../DateInput/dateParts';
+import { focusCalendarDay } from '../DateInput/focusCalendarDay';
 import { initialPresetSide, RangePresetList } from '../DateInput/RangePresetList';
 import {
   type ClosedRangePresetKey,
@@ -111,6 +112,8 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
   // The calendar's first month, which follows the typing; it opens on the applied range
   const [month, setMonth] = useState<Date | undefined>(undefined);
   const toRef = useRef<HTMLInputElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const fromRef = useRef<HTMLInputElement>(null);
   const { code, locale, weekStartsOn, date: layout } = useDateLocale();
   const formatOptions = locale ? { locale } : undefined;
 
@@ -265,7 +268,17 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
         </button>
       </PopoverTrigger>
 
-      <PopoverContent id={popoverId} className="w-auto overflow-hidden p-0" align="start">
+      <PopoverContent
+        ref={contentRef}
+        id={popoverId}
+        className="w-auto overflow-hidden p-0"
+        align="start"
+        // the keyboard lands on the start's first box, not the quick ranges beside it
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          fromRef.current?.focus();
+        }}
+      >
         <div dir={layout.direction} className="flex">
           {hasPresets && (
             <RangePresetList
@@ -290,7 +303,17 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
                 maxDay={maxDate}
                 referenceMonth={month ?? shown?.from ?? new Date()}
                 onDraftMonth={setMonth}
+                inputRef={fromRef}
                 onFilled={() => toRef.current?.focus()}
+                // Enter applies the range once the end is set too, else moves on to the end; ↓ moves into the calendar
+                onEnter={(from) => {
+                  const to = shown?.to;
+                  if (from && to && !isBefore(to, from)) {
+                    apply(from, to);
+                    handleOpenChange(false);
+                  } else toRef.current?.focus();
+                }}
+                onOpenCalendar={() => focusCalendarDay(contentRef.current)}
                 label={`${label} from`}
                 className={DATE_BAR_CLASS}
               />
@@ -304,6 +327,14 @@ export const DateRangeFilter: React.FC<DateRangeFilterProps> = ({
                 referenceMonth={month ?? shown?.to ?? new Date()}
                 onDraftMonth={(next) => setMonth(addMonths(next, -(numberOfMonths - 1)))}
                 inputRef={toRef}
+                onEnter={(to) => {
+                  const from = shown?.from;
+                  if (from && to) {
+                    apply(from, to);
+                    handleOpenChange(false);
+                  }
+                }}
+                onOpenCalendar={() => focusCalendarDay(contentRef.current)}
                 label={`${label} to`}
                 className={DATE_BAR_CLASS}
               />

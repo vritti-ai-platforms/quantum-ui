@@ -1,17 +1,21 @@
 import type { LucideIcon } from 'lucide-react';
 import { MoreVertical } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { type ConfirmOptions, useConfirm } from '../../../hooks/useConfirm';
 import { useDialog } from '../../../hooks/useDialog';
+import { focusablesIn, moveFocusAcross } from '../../../utils/focusNavigation';
 import { Button } from '../../Button';
 import { Dialog } from '../../Dialog';
 import { DropdownMenu } from '../../DropdownMenu';
 import { lockedTip, usePermissionGate } from '../../PermissionGate';
+import { useRowShortcutTarget } from '../rowShortcuts';
 
 export interface RowAction {
   id: string;
   icon: LucideIcon;
   label: string;
-  onClick?: () => void;
+  // a promise (a mutation's mutateAsync) keeps a confirm open with its button loading until the work is done
+  onClick?: () => unknown;
   variant?: 'default' | 'destructive';
   disabled?: boolean;
   // Tooltip explaining why a disabled direct action is unavailable (not shown inside the ⋮ overflow menu)
@@ -62,6 +66,7 @@ const DirectAction: React.FC<{ action: ResolvedAction; disabledAll?: boolean }> 
             disabledTip={action.lockTip ?? action.disabledTip}
             onClick={open}
             aria-label={action.label}
+            data-action-id={action.id}
           >
             <Icon className="size-4" />
           </Button>
@@ -80,6 +85,7 @@ const DirectAction: React.FC<{ action: ResolvedAction; disabledAll?: boolean }> 
       disabledTip={action.lockTip ?? action.disabledTip}
       onClick={action.onClick}
       aria-label={action.label}
+      data-action-id={action.id}
     >
       <Icon className="size-4" />
     </Button>
@@ -98,10 +104,9 @@ function withConfirm(action: RowAction, confirm: ReturnType<typeof useConfirm>):
   };
   return {
     ...action,
+    // the confirm runs the action itself, so a promise it returns keeps the dialog loading until it settles
     onClick: () => {
-      void confirm(options).then((accepted) => {
-        if (accepted) onClick();
-      });
+      void confirm({ ...options, onConfirm: async () => onClick() });
     },
   };
 }
@@ -148,16 +153,69 @@ export const RowActions: React.FC<RowActionsProps> = ({ actions, disabledAll }) 
   });
 
   const visible = resolved.filter((a) => !a.hidden);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const view = visible.find((action) => action.id === 'view' && !action.disabled && !disabledAll && !action.dialog);
+
+  // Runs the action with this id from the keyboard as a click would: a button on the row is pressed (its dialog, its
+  // confirm), one in the ⋮ menu runs its onClick; none when it's missing, off, or a dialog tucked in the menu.
+  // `confirmFirst` asks before an action that has no confirm of its own (a delete from one key)
+  function keyboardRun(id: string, confirmFirst = false): (() => void) | undefined {
+    const index = visible.findIndex((action) => action.id === id);
+    const action = visible[index];
+    if (!action || action.disabled || disabledAll) return undefined;
+    const onRow = visible.length <= 2 || index === 0;
+    if (!onRow && !action.onClick) return undefined;
+    const run = () => {
+      if (onRow) containerRef.current?.querySelector<HTMLElement>(`[data-action-id="${CSS.escape(id)}"]`)?.click();
+      else action.onClick?.();
+    };
+    if (!confirmFirst || action.confirm || action.dialog) return run;
+    return () => {
+      void confirm({ title: `${action.label}?`, confirmLabel: action.label, variant: 'destructive' }).then(
+        (accepted) => {
+          if (accepted) run();
+        },
+      );
+    };
+  }
+
+  // ← / → move between the row's buttons once the keyboard is on them
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const onKeyDown = (event: KeyboardEvent) => moveFocusAcross(event, container);
+    container.addEventListener('keydown', onKeyDown);
+    return () => container.removeEventListener('keydown', onKeyDown);
+  });
+
+  useRowShortcutTarget(
+    visible.length > 0
+      ? {
+          view: view?.onClick,
+          edit: keyboardRun('edit'),
+          remove: keyboardRun('delete', true),
+          // the keyboard moves onto the row's own buttons (← / → or Tab between them, Enter presses, the ⋮ opens)
+          focusActions: () => {
+            const container = containerRef.current;
+            if (container) focusablesIn(container)[0]?.focus();
+          },
+        }
+      : null,
+  );
 
   if (visible.length === 0) return null;
 
   if (visible.length === 1) {
-    return <DirectAction action={visible[0]} disabledAll={disabledAll} />;
+    return (
+      <div ref={containerRef} className="flex items-center">
+        <DirectAction action={visible[0]} disabledAll={disabledAll} />
+      </div>
+    );
   }
 
   if (visible.length === 2) {
     return (
-      <div className="flex items-center gap-1">
+      <div ref={containerRef} className="flex items-center gap-1">
         <DirectAction action={visible[0]} disabledAll={disabledAll} />
         <DirectAction action={visible[1]} disabledAll={disabledAll} />
       </div>
@@ -166,12 +224,12 @@ export const RowActions: React.FC<RowActionsProps> = ({ actions, disabledAll }) 
 
   const [primary, ...overflow] = visible;
   return (
-    <div className="flex items-center gap-1">
+    <div ref={containerRef} className="flex items-center gap-1">
       <DirectAction action={primary} disabledAll={disabledAll} />
       <DropdownMenu
         trigger={{
           children: (
-            <Button variant="ghost" size="icon" className="size-7" disabled={disabledAll}>
+            <Button variant="ghost" size="icon" className="size-7" disabled={disabledAll} aria-label="More actions">
               <MoreVertical className="size-4" />
             </Button>
           ),

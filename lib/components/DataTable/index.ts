@@ -17,10 +17,10 @@ export { DataTableColumnHeader } from './components/DataTableColumnHeader';
 export { DataTableEmpty } from './components/DataTableEmpty';
 export { DataTableFilters } from './components/DataTableFilters';
 export { DataTablePagination } from './components/DataTablePagination';
-export { DataTableRowDensity } from './components/DataTableRowDensity';
+export { getDragHandleColumn } from './components/DataTableRowReorder';
 export { DataTableSearch } from './components/DataTableSearch';
 export { DataTableSelectionBar } from './components/DataTableSelectionBar';
-export { DataTableViewOptions } from './components/DataTableViewOptions';
+export { DataTableViewMenu } from './components/DataTableViewMenu';
 export type { RowAction, RowActionsProps } from './components/RowActions';
 export { RowActions } from './components/RowActions';
 export { DataTable } from './DataTable';
@@ -36,15 +36,19 @@ export type {
   DataTableInstance,
   DataTableMeta,
   DataTableProps,
+  DataTableRowReorder,
   DataTableSearchConfig,
   DataTableSelection,
   DataTableToolbarConfig,
   DensityType,
   ImportExportColumn,
   ImportExportConfig,
+  MoveType,
+  RowMove,
   SearchColumn,
   SearchState,
   SelectActions,
 } from './types';
+export { MoveTypeValues } from './types';
 // Utility
 export { getSelectionColumn } from './utils';

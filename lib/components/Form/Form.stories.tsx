@@ -493,3 +493,33 @@ export const WithSectionPermission: Story = {
     );
   },
 };
+
+// A field's own onChange runs after the form's: typing a name fills the code until the code is edited by hand
+export const ReactToAField: Story = {
+  render: () => {
+    const form = useForm<{ name: string; code: string }>({ defaultValues: { name: '', code: '' } });
+    const deriveCode = (name: string) => {
+      if (!form.getFieldState('code').isDirty) {
+        form.setValue(
+          'code',
+          name
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9]+/g, '-'),
+        );
+      }
+    };
+    return (
+      <div className="w-96">
+        <Form form={form} onSubmit={() => undefined}>
+          <TextField
+            name="name"
+            label="Name"
+            onChange={(event: React.ChangeEvent<HTMLInputElement>) => deriveCode(event.target.value)}
+          />
+          <TextField name="code" label="Code" />
+        </Form>
+      </div>
+    );
+  },
+};

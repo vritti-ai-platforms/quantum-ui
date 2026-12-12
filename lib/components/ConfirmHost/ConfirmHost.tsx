@@ -3,7 +3,7 @@ import { type ReactNode, useMemo, useSyncExternalStore } from 'react';
 import type { DialogHandle } from '../../hooks/useDialog';
 import { Alert } from '../Alert';
 import { Button } from '../Button';
-import { Dialog } from '../Dialog';
+import { Dialog, DialogActions } from '../Dialog';
 
 export interface ConfirmAlert {
   type: 'default' | 'destructive' | 'warning' | 'success' | 'info';
@@ -18,6 +18,9 @@ export interface ConfirmOptions {
   variant?: 'default' | 'destructive';
   alert?: ConfirmAlert;
   content?: ReactNode;
+  // The work the confirm button does (a delete's request): the dialog stays open with the button loading until it
+  // settles — closing on success (the confirm resolves true), staying open to retry or cancel on failure
+  onConfirm?: () => Promise<unknown>;
 }
 
 interface ResolvedConfirmOptions {
@@ -28,6 +31,7 @@ interface ResolvedConfirmOptions {
   variant: 'default' | 'destructive';
   alert?: ConfirmAlert;
   content?: ReactNode;
+  onConfirm?: () => Promise<unknown>;
 }
 
 const DEFAULT_CONFIRM_OPTIONS: ResolvedConfirmOptions = {
@@ -42,6 +46,8 @@ export type ConfirmFn = (options?: ConfirmOptions) => Promise<boolean>;
 
 interface ConfirmState {
   open: boolean;
+  // the confirm button's work is running: the dialog can't be closed until it settles
+  pending: boolean;
   options: ResolvedConfirmOptions;
 }
 
@@ -54,7 +60,7 @@ interface ConfirmStore {
 }
 
 function createConfirmStore(): ConfirmStore {
-  let state: ConfirmState = { open: false, options: DEFAULT_CONFIRM_OPTIONS };
+  let state: ConfirmState = { open: false, pending: false, options: DEFAULT_CONFIRM_OPTIONS };
   let resolver: ((value: boolean) => void) | null = null;
   const listeners = new Set<() => void>();
   const emit = () => {
@@ -63,7 +69,11 @@ function createConfirmStore(): ConfirmStore {
   const settle = (value: boolean) => {
     resolver?.(value);
     resolver = null;
-    state = { ...state, open: false };
+    state = { ...state, open: false, pending: false };
+    emit();
+  };
+  const setPending = (pending: boolean) => {
+    state = { ...state, pending };
     emit();
   };
   return {
@@ -81,12 +91,26 @@ function createConfirmStore(): ConfirmStore {
       resolver?.(false);
       return new Promise<boolean>((resolve) => {
         resolver = resolve;
-        state = { open: true, options: { ...DEFAULT_CONFIRM_OPTIONS, ...options } };
+        state = { open: true, pending: false, options: { ...DEFAULT_CONFIRM_OPTIONS, ...options } };
         emit();
       });
     },
-    cancel: () => settle(false),
-    accept: () => settle(true),
+    cancel: () => {
+      if (!state.pending) settle(false);
+    },
+    accept: () => {
+      const { onConfirm } = state.options;
+      if (state.pending) return;
+      if (!onConfirm) {
+        settle(true);
+        return;
+      }
+      setPending(true);
+      onConfirm().then(
+        () => settle(true),
+        () => setPending(false),
+      );
+    },
   };
 }
 
@@ -120,22 +144,26 @@ export const ConfirmHost = () => {
       iconVariant={options.variant}
       title={options.title}
       description={options.description}
-    >
-      {options.alert || options.content ? (
-        <div className="mt-4 mb-6 flex flex-col gap-4 text-left">
-          {options.alert ? <Alert variant={options.alert.type} description={options.alert.text} /> : null}
-          {options.content ? <div>{options.content}</div> : null}
-        </div>
-      ) : null}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="outline" type="button" onClick={store.cancel}>
-          {options.cancelLabel}
-        </Button>
-        <Button variant={options.variant} type="button" onClick={store.accept}>
-          {options.confirmLabel}
-        </Button>
-      </div>
-    </Dialog>
+      content={() => (
+        <>
+          {options.alert || options.content ? (
+            <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-6 py-4 text-left">
+              {options.alert ? <Alert variant={options.alert.type} description={options.alert.text} /> : null}
+              {options.content ? <div>{options.content}</div> : null}
+            </div>
+          ) : null}
+          {/* with nothing between them, the header's divider is the bar's too */}
+          <DialogActions className={options.alert || options.content ? undefined : 'border-t-0'}>
+            <Button variant="outline" type="button" onClick={store.cancel} disabled={state.pending}>
+              {options.cancelLabel}
+            </Button>
+            <Button variant={options.variant} type="button" onClick={store.accept} isLoading={state.pending}>
+              {options.confirmLabel}
+            </Button>
+          </DialogActions>
+        </>
+      )}
+    />
   );
 };
 ConfirmHost.displayName = 'ConfirmHost';

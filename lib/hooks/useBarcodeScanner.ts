@@ -1,6 +1,7 @@
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { useHotkeys } from '../utils/hotkeys';
+import { holdTableShortcuts } from '../utils/tableShortcuts';
 
 const DEFAULT_MIN_LENGTH = 3;
 const DEFAULT_MAX_INTERVAL_MS = 50;
@@ -50,6 +51,12 @@ export function useBarcodeScanner<TData, TError, TVariables>({
   useHotkeys(toggleShortcut, toggle, { enabled: enabled });
   // Escape exits only when active
   useHotkeys(exitShortcut, disable, { enabled: isActive });
+
+  // Table shortcuts stay off while listening, so scanned characters stay in the scan
+  useEffect(() => {
+    if (!isActive || !enabled) return;
+    return holdTableShortcuts();
+  }, [isActive, enabled]);
 
   // Keyboard-wedge burst detector
   const bufferRef = useRef('');

@@ -42,6 +42,19 @@ interface FormChildProps {
   [prop: string]: unknown;
 }
 
+// A field's own onChange runs after the form's, so a page can react to one field (clear a dependent one, follow a date)
+// in its handler instead of an effect watching it
+function withOwnChange<TField extends { onChange: (...args: never[]) => void }>(field: TField, own: unknown): TField {
+  if (typeof own !== 'function') return field;
+  return {
+    ...field,
+    onChange: (...args: Parameters<TField['onChange']>) => {
+      field.onChange(...args);
+      own(...args);
+    },
+  };
+}
+
 // Recursively process children to wrap form fields with Controller and inject loading state into submit buttons
 function processChildren<
   TFieldValues extends FieldValues = FieldValues,
@@ -166,7 +179,7 @@ function processChildren<
                               );
                             },
                           }
-                        : field;
+                        : withOwnChange(field, childProps.onChange);
 
             const isUploadFile = child.type === UploadFile;
 

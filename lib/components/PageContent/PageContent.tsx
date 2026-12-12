@@ -7,16 +7,16 @@ export type PageContentMode = 'page' | 'compact' | 'stepper';
 
 // Viewport px each mode leaves for the page chrome above the box
 export const PAGE_CONTENT_OFFSETS: Readonly<Record<Exclude<PageContentMode, 'stepper'>, number>> = {
-  page: 220,
+  page: 216,
   // Assumes an expanded StepProgressIndicator sits between the page header and the box with a gap-6 (24px) between them
-  compact: 220 + STEP_PROGRESS_HEIGHT.expanded + 24,
+  compact: 216 + STEP_PROGRESS_HEIGHT.expanded + 24,
 };
 
 export interface PageContentProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
   // Px taken off 100vh for the box's height; wins over mode
   offset?: number;
-  // Named offset: page (220) or compact (page + an expanded step bar and its gap); stepper measures where the box starts
+  // Named offset: page (216) or compact (page + an expanded step bar and its gap); stepper measures where the box starts
   // and ends it at the bottom of the window, whatever sits above it
   mode?: PageContentMode;
   // Px left under a measured box; 24 by default. A measured box never gets shorter than 320px (useMeasuredHeight)

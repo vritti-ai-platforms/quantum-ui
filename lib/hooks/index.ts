@@ -3,6 +3,7 @@ export type { UseBarcodeScannerOptions, UseBarcodeScannerResult } from './useBar
 export { useBarcodeScanner } from './useBarcodeScanner';
 export { useCategoricalColors } from './useCategoricalColors';
 export { type ConfirmOptions, useConfirm } from './useConfirm';
+export { type DataDialogHandle, type DialogPayload, useDataDialog } from './useDataDialog';
 export { type DialogHandle, useDialog } from './useDialog';
 export { type UseDialogLinkOptions, useDialogLink } from './useDialogLink';
 export { type Formatters, type UseFormattersOptions, useFormatters } from './useFormatters';
