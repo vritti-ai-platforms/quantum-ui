@@ -2,6 +2,7 @@
 
 import type React from 'react';
 import { useFormatters } from '../../../hooks/useFormatters';
+import { cn } from '../../../utils/cn';
 import type { CurrencyAmount } from '../../../utils/format';
 
 export interface StringCellProps {
@@ -10,10 +11,11 @@ export interface StringCellProps {
   className?: string;
 }
 
+// Long text wraps and stops at two lines with an ellipsis; a className can replace that (line-clamp-1 for one line)
 export const StringCell: React.FC<StringCellProps> = ({ value, mono, className }) => {
   const fmt = useFormatters();
   const { primary } = fmt.string(value);
-  return <span className={[mono ? 'font-mono' : '', className].filter(Boolean).join(' ') || undefined}>{primary}</span>;
+  return <span className={cn('line-clamp-2 break-words', mono && 'font-mono', className)}>{primary}</span>;
 };
 
 export interface NumberCellProps {
