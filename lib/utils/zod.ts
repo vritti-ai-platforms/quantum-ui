@@ -17,6 +17,8 @@ export interface NumericFieldOptions {
   positive?: boolean;
   positiveMessage?: string;
   min?: number;
+  // The value must be above `min` rather than at least it
+  minExclusive?: boolean;
   minMessage?: string;
   max?: number;
   maxMessage?: string;
@@ -44,10 +46,13 @@ export function zodNumericField(
     positive = false,
     positiveMessage = 'Must be greater than 0',
     min,
+    minExclusive = false,
     minMessage,
     max,
     maxMessage,
   } = options;
+  const underMin = (v: number) => min != null && (minExclusive ? v <= min : v < min);
+  const minFallback = minExclusive ? `Must be more than ${min}` : `Must be at least ${min}`;
 
   if (nullable) {
     // undefined is taken as empty at runtime; the declared input stays number | null so forms typed that way still fit
@@ -66,8 +71,8 @@ export function zodNumericField(
               ctx.addIssue({ code: 'custom', message: nonZeroMessage });
             } else if (positive && v <= 0) {
               ctx.addIssue({ code: 'custom', message: positiveMessage });
-            } else if (min != null && v < min) {
-              ctx.addIssue({ code: 'custom', message: minMessage ?? `Must be at least ${min}` });
+            } else if (underMin(v)) {
+              ctx.addIssue({ code: 'custom', message: minMessage ?? minFallback });
             } else if (max != null && v > max) {
               ctx.addIssue({ code: 'custom', message: maxMessage ?? `Must be at most ${max}` });
             }
@@ -83,8 +88,8 @@ export function zodNumericField(
       ctx.addIssue({ code: 'custom', message: nonZeroMessage });
     } else if (positive && v <= 0) {
       ctx.addIssue({ code: 'custom', message: positiveMessage });
-    } else if (min != null && v < min) {
-      ctx.addIssue({ code: 'custom', message: minMessage ?? `Must be at least ${min}` });
+    } else if (underMin(v)) {
+      ctx.addIssue({ code: 'custom', message: minMessage ?? minFallback });
     } else if (max != null && v > max) {
       ctx.addIssue({ code: 'custom', message: maxMessage ?? `Must be at most ${max}` });
     }

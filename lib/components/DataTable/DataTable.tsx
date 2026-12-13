@@ -11,7 +11,7 @@ import { useMeasuredHeight } from '../../hooks/useMeasuredHeight';
 import type { FilterCondition } from '../../types/conditions';
 import { EMPTY_TABLE_STATE } from '../../types/table-state';
 import { axios } from '../../utils/axios';
-import { bindFilters } from '../../utils/bindFilters';
+import { bindFilters, unclearableFilterNames } from '../../utils/bindFilters';
 import { focusablesIn } from '../../utils/focusNavigation';
 import { TableShortcutsContext, useTableKeyboard } from '../../utils/tableShortcuts';
 import { Button } from '../Button';
@@ -271,10 +271,14 @@ export function DataTable<TData>({
     showImport ||
     showExport;
 
-  // Named context controls are filters kept in filters.context; one with a default can't be cleared
+  // Named context controls are filters kept in filters.context; one with a default, or marked clearable={false}, can't be
+  // cleared
   const setContext = meta?.setContext;
   const defaultContext = meta?.defaultContext ?? NO_FILTERS;
-  const requiredContext = useMemo(() => new Set(defaultContext.map((c) => c.field)), [defaultContext]);
+  const requiredContext = useMemo(
+    () => unclearableFilterNames(contextBar, new Set(defaultContext.map((c) => c.field))),
+    [contextBar, defaultContext],
+  );
   // The context picks the user can clear, which narrow the rows as filters do
   const clearableContext = useMemo(
     () => (contextFilters ?? NO_FILTERS).filter((condition) => !requiredContext.has(condition.field)),

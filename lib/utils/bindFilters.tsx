@@ -85,3 +85,19 @@ export function bindFilters(children: React.ReactNode, binding: FilterBinding): 
     return child;
   });
 }
+
+// The names of the filter controls among children that can't be cleared (clearable={false}): a table counts them as
+// required context, like those with a default, so it never offers to clear them
+export function unclearableFilterNames(children: React.ReactNode, names = new Set<string>()): Set<string> {
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return;
+    const el = child as FilterElement;
+    const name = filterName(el);
+    if (name !== undefined) {
+      if ((el.props as { clearable?: boolean }).clearable === false) names.add(name);
+      return;
+    }
+    if (el.props.children != null) unclearableFilterNames(el.props.children as React.ReactNode, names);
+  });
+  return names;
+}

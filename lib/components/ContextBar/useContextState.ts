@@ -3,7 +3,7 @@ import { deepEqual } from 'fast-equals';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getContextState } from '../../services/context-states.service';
 import type { FilterCondition } from '../../types/conditions';
-import { readValue, readValues, withChange, withDefaults } from '../../utils/conditions';
+import { missingDefaults, readValue, readValues, withChange, withDefaults } from '../../utils/conditions';
 import { withRolledPresets } from '../DateInput/rangePresets';
 import type { AnySelectOption } from '../Select/types';
 import { toast } from '../Sonner/toast';
@@ -15,8 +15,8 @@ interface UseContextStateOptions {
   slug?: string;
   /** Values the context always has — filled whenever a field is missing */
   defaultContext?: FilterCondition[];
-  /** Values an in-memory context (no slug) starts with, which can still be changed or cleared */
-  initialContext?: FilterCondition[];
+  /** Values that fill a missing field when the view opens, which can still be changed or cleared */
+  defaultClearableContext?: FilterCondition[];
   /** Fields whose default replaces the saved value every time the view opens */
   resetOnOpen?: string[];
   /** Fields cleared when another field changes, e.g. `{ site: ['supplierIds'] }` */
@@ -71,7 +71,7 @@ function contextQueryKey(slug: string | undefined) {
 export function useContextState<TOption extends AnySelectOption = AnySelectOption>({
   slug,
   defaultContext,
-  initialContext,
+  defaultClearableContext,
   resetOnOpen = NO_FIELDS,
   resets = NO_RESETS,
   onStatePush,
@@ -111,7 +111,7 @@ export function useContextState<TOption extends AnySelectOption = AnySelectOptio
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   // Read once, as the context starts
-  const initialRef = useRef(initialContext ?? NO_CONDITIONS);
+  const clearableRef = useRef(defaultClearableContext ?? NO_CONDITIONS);
 
   const { save, isSaving } = useContextSave({
     onSaved: ({ slug: savedSlug, context: savedContext }: ContextSave) => {
@@ -144,22 +144,24 @@ export function useContextState<TOption extends AnySelectOption = AnySelectOptio
     [slug, persist],
   );
 
-  // 1. Nothing to read (no slug, or the read failed): start from the initial values and the defaults, so the view still
-  // answers
+  // 1. Nothing to read (no slug, or the read failed): start from the clearable defaults and the defaults, so the view
+  // still answers
   useLayoutEffect(() => {
     const canRead = slug != null && !readFailed;
     if (hasHeld || canRead) return;
     setHeld({
       slug,
-      context: withDefaults(withRolledPresets(initialRef.current), defaults, { isOpening: true, resetOnOpen }),
+      context: withDefaults(withRolledPresets(clearableRef.current), defaults, { isOpening: true, resetOnOpen }),
     });
   }, [hasHeld, slug, readFailed, defaults, resetOnOpen]);
 
-  // 2. The saved context arrives: show it with its defaults filled and its presets ("this month", "today") moved on to the
-  // days they stand for now, and save it if that changed it — the view holds its request until the save lands
+  // 2. The saved context arrives: show it with its defaults and its empty clearable defaults filled and its presets ("this
+  // month", "today") moved on to the days they stand for now, and save it if that changed it — the view holds its request
+  // until the save lands
   useLayoutEffect(() => {
     if (hasHeld || !stored) return;
-    const next = withDefaults(withRolledPresets(stored), defaults, { isOpening: true, resetOnOpen });
+    const filled = withDefaults(withRolledPresets(stored), defaults, { isOpening: true, resetOnOpen });
+    const next = [...filled, ...missingDefaults(filled, clearableRef.current)];
     setHeld({ slug, context: next });
     if (!deepEqual(next, stored)) persist(next);
   }, [hasHeld, stored, defaults, resetOnOpen, slug, persist]);

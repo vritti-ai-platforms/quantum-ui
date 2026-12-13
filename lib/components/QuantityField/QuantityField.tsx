@@ -56,6 +56,8 @@ export interface QuantityFieldProps {
   // in ("of 4", "min 2", "2 to 4"). The form's schema enforces them
   min?: number;
   max?: number;
+  // The quantity must be above `min` rather than at least it, read "over 20"
+  minExclusive?: boolean;
   // Above zero, and never zero; shown as rule chips on the label row, with "Int" while the unit the field reads in takes
   // whole numbers only
   positive?: boolean;
@@ -102,6 +104,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
       className,
       min,
       max,
+      minExclusive,
       positive,
       nonZero,
     },
@@ -273,8 +276,9 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
     const bound = boundWords(
       min === undefined ? undefined : boundReading(min),
       max === undefined ? undefined : boundReading(max),
+      minExclusive,
     );
-    const outOfBounds = isOutOfBounds(total, min, max);
+    const outOfBounds = isOutOfBounds(total, min, max, minExclusive);
     // Whether the unit the field reads in takes whole numbers only, the Int rule on the label row
     const wholeOnly = anchor ? !takesDecimals(anchor, primaryUnitId, allowDecimal) : !allowDecimal;
     const inputBound = (text: string) =>
@@ -312,28 +316,30 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
         <FieldContent>
           {singleUnit ? (
             <div className={boxClass}>
-              <input
-                ref={(node) => {
-                  focusTarget.current = node;
-                }}
-                id={fieldId}
-                type="text"
-                inputMode={allowDecimal ? 'decimal' : 'numeric'}
-                autoComplete="off"
-                value={parts[primaryUnit.id] ?? ''}
-                onChange={(event) => enter(primaryUnit, event.target.value)}
-                onBlur={onBlur}
-                disabled={isDisabled}
-                required={required}
-                placeholder={placeholder}
-                aria-invalid={!!message}
-                aria-describedby={describedBy}
-                className={cn(
-                  'min-w-0 flex-1 bg-transparent py-1 text-sm tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
-                  compact ? 'px-2.5' : 'px-3',
-                )}
-              />
-              {inputBound(parts[primaryUnit.id] ?? '')}
+              <div className="relative flex min-w-0 flex-1">
+                <input
+                  ref={(node) => {
+                    focusTarget.current = node;
+                  }}
+                  id={fieldId}
+                  type="text"
+                  inputMode={allowDecimal ? 'decimal' : 'numeric'}
+                  autoComplete="off"
+                  value={parts[primaryUnit.id] ?? ''}
+                  onChange={(event) => enter(primaryUnit, event.target.value)}
+                  onBlur={onBlur}
+                  disabled={isDisabled}
+                  required={required}
+                  placeholder={placeholder}
+                  aria-invalid={!!message}
+                  aria-describedby={describedBy}
+                  className={cn(
+                    'min-w-0 flex-1 bg-transparent py-1 text-sm tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
+                    compact ? 'px-2.5' : 'px-3',
+                  )}
+                />
+                {inputBound(parts[primaryUnit.id] ?? '')}
+              </div>
               <span
                 className={cn(
                   'flex shrink-0 items-center rounded-r-md border-l border-input bg-muted/60 text-sm font-medium text-muted-foreground',
@@ -348,31 +354,33 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
               <PopoverAnchor asChild>
                 <div ref={fieldBox} className={boxClass}>
                   {inAnchorAlone && anchor ? (
-                    <input
-                      ref={(node) => {
-                        focusTarget.current = node;
-                      }}
-                      id={fieldId}
-                      type="text"
-                      inputMode={takesDecimals(anchor, primaryUnitId, allowDecimal) ? 'decimal' : 'numeric'}
-                      autoComplete="off"
-                      value={anchorText}
-                      onChange={(event) => enterInAnchor(event.target.value)}
-                      onKeyDown={handleInputKeyDown}
-                      onBlur={handleInputBlur}
-                      disabled={isDisabled}
-                      required={required}
-                      placeholder={placeholder}
-                      aria-invalid={!!message}
-                      aria-busy={loading || undefined}
-                      aria-describedby={describedBy}
-                      className={cn(
-                        'min-w-0 flex-1 rounded-l-md bg-transparent py-1 text-sm tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
-                        compact ? 'px-2.5' : 'px-3',
-                      )}
-                    />
+                    <div className="relative flex min-w-0 flex-1">
+                      <input
+                        ref={(node) => {
+                          focusTarget.current = node;
+                        }}
+                        id={fieldId}
+                        type="text"
+                        inputMode={takesDecimals(anchor, primaryUnitId, allowDecimal) ? 'decimal' : 'numeric'}
+                        autoComplete="off"
+                        value={anchorText}
+                        onChange={(event) => enterInAnchor(event.target.value)}
+                        onKeyDown={handleInputKeyDown}
+                        onBlur={handleInputBlur}
+                        disabled={isDisabled}
+                        required={required}
+                        placeholder={placeholder}
+                        aria-invalid={!!message}
+                        aria-busy={loading || undefined}
+                        aria-describedby={describedBy}
+                        className={cn(
+                          'min-w-0 flex-1 rounded-l-md bg-transparent py-1 text-sm tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
+                          compact ? 'px-2.5' : 'px-3',
+                        )}
+                      />
+                      {inputBound(anchorText)}
+                    </div>
                   ) : null}
-                  {inAnchorAlone && anchor ? inputBound(anchorText) : null}
                   {inAnchorAlone && anchor ? (
                     <PopoverTrigger asChild>
                       <button

@@ -20,6 +20,7 @@ type UseChartOptions<TData, TError, TSelection extends ChartSelection> = ChartSo
   /** Where the chart's context bar is saved; without one the chart has no context bar */
   slug?: string;
   defaultContext?: FilterCondition[];
+  defaultClearableContext?: FilterCondition[];
   resetOnOpen?: string[];
   resets?: Record<string, string[]>;
   /** Called after a context change is saved — the page refetches its data here */
@@ -35,11 +36,12 @@ export function useChart<TData, TSelection extends ChartSelection, TError = unkn
   select,
   slug,
   defaultContext,
+  defaultClearableContext,
   resetOnOpen,
   resets,
   onStatePush,
 }: UseChartOptions<TData, TError, TSelection>): ChartInstance<TSelection> {
-  const context = useContextState({ slug, defaultContext, resetOnOpen, resets, onStatePush });
+  const context = useContextState({ slug, defaultContext, defaultClearableContext, resetOnOpen, resets, onStatePush });
 
   // Once the context has settled for this slug, the query may run; later changes refetch through `onStatePush`
   const slugKey = slug ?? '';

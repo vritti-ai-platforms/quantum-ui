@@ -5,7 +5,14 @@ import pluralize from 'pluralize-esm';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FilterCondition } from '../../../types/conditions';
 import type { DensityType, TableState } from '../../../types/table-state';
-import { hasEveryDefault, holdsResetDefaults, readValue, readValues, withDefaults } from '../../../utils/conditions';
+import {
+  hasEveryDefault,
+  holdsResetDefaults,
+  missingDefaults,
+  readValue,
+  readValues,
+  withDefaults,
+} from '../../../utils/conditions';
 import { holdsRolledPresets, withRolledPresets } from '../../DateInput/rangePresets';
 import { DEFAULT_SELECTION_LIMIT, withinSelectionLimit } from '../selectionLimit';
 import { useDataTableStore } from '../store/store';
@@ -48,6 +55,11 @@ interface UseDataTableOptions<TData> {
   /** Context bar defaults: each fills its field whenever `filters.context` is missing it — on the first load, on a view
    * switch, or when the default first becomes available. A context control with a default can't be cleared. */
   defaultContext?: FilterCondition[];
+  /** Context bar starting values that can be cleared: each fills its field when the table opens and the field is empty,
+   * unless a saved view is active; cleared, it stays cleared until the table is opened again. */
+  defaultClearableContext?: FilterCondition[];
+  /** Filter panel starting values, filled and cleared the same way as defaultClearableContext. */
+  defaultClearableFilters?: FilterCondition[];
   resetOnOpen?: string[];
 }
 
@@ -116,12 +128,15 @@ export function useDataTable<TData>({
   enableColumnResizing = true,
   onStatePush,
   defaultContext,
+  defaultClearableContext,
+  defaultClearableFilters,
   resetOnOpen = NO_FIELDS,
 }: UseDataTableOptions<TData>): DataTableInstance<TData> {
   const serverState = query?.data;
   const {
     // State
     activeState,
+    activeViewId,
     activeViewState,
     sorting,
     // Dirty flags
@@ -151,6 +166,12 @@ export function useDataTable<TData>({
   const nextDefaults = defaultContext ?? NO_CONDITIONS;
   const [defaults, setDefaults] = useState(nextDefaults);
   if (!deepEqual(defaults, nextDefaults)) setDefaults(nextDefaults);
+  const nextClearableContext = defaultClearableContext ?? NO_CONDITIONS;
+  const [clearableContext, setClearableContext] = useState(nextClearableContext);
+  if (!deepEqual(clearableContext, nextClearableContext)) setClearableContext(nextClearableContext);
+  const nextClearableFilters = defaultClearableFilters ?? NO_CONDITIONS;
+  const [clearableFilters, setClearableFilters] = useState(nextClearableFilters);
+  if (!deepEqual(clearableFilters, nextClearableFilters)) setClearableFilters(nextClearableFilters);
 
   // Shows the server's stored state once per visit, before paint; the store outlives the component, so a slug shown on
   // an earlier visit is shown again
@@ -165,11 +186,17 @@ export function useDataTable<TData>({
   const isReady = loadedSlug === slug || (serverState != null && serverState.state == null);
 
   // When the stored state is shown, each default it lacks is filled in as though the user picked it, so it is saved and
-  // the rows refetched. On the first fill of a visit, a reset-on-open default also replaces the stored value. A value
-  // saved with a preset ("this month", "today") is moved on to the days it stands for now, in the context and the panel
+  // the rows refetched. On the first fill of a visit, a reset-on-open default also replaces the stored value, and a
+  // clearable default fills its field when empty (not under a saved view, which keeps what it saved). A value saved with
+  // a preset ("this month", "today") is moved on to the days it stands for now, in the context and the panel
   const context = activeState.filters.context;
   const panel = activeState.filters.panel;
   const openedSlug = useRef<string | null>(null);
+  const [clearableSeed, setClearableSeed] = useState<{
+    slug: string;
+    context: FilterCondition[];
+    panel: FilterCondition[];
+  } | null>(null);
   useLayoutEffect(() => {
     if (loadedSlug !== slug) return;
     const isOpening = openedSlug.current !== slug;
@@ -179,13 +206,35 @@ export function useDataTable<TData>({
     for (const condition of addedOrReplaced) setContext(condition.field, condition);
     const rolledPanel = withRolledPresets(panel);
     for (const condition of rolledPanel) if (!panel.includes(condition)) setFilter(condition.field, condition);
-  }, [loadedSlug, slug, defaults, resetOnOpen, context, panel, setContext, setFilter]);
+    if (isOpening && activeViewId === null) {
+      const seededContext = missingDefaults(filled, clearableContext);
+      const seededPanel = missingDefaults(rolledPanel, clearableFilters);
+      for (const condition of seededContext) setContext(condition.field, condition);
+      for (const condition of seededPanel) setFilter(condition.field, condition);
+      if (seededContext.length > 0 || seededPanel.length > 0) {
+        setClearableSeed({ slug, context: seededContext, panel: seededPanel });
+      }
+    }
+  }, [
+    loadedSlug,
+    slug,
+    defaults,
+    clearableContext,
+    clearableFilters,
+    activeViewId,
+    resetOnOpen,
+    context,
+    panel,
+    setContext,
+    setFilter,
+  ]);
 
   const contextValue = useCallback((field: string) => readValue(context, field), [context]);
   const contextValues = useCallback((field: string) => readValues(context, field), [context]);
 
-  // The context the server echoes back — the one the rows on screen were fetched with
+  // The context and panel the server echoes back — the ones the rows on screen were fetched with
   const echoedContext = serverState?.state?.filters.context;
+  const echoedPanel = serverState?.state?.filters.panel;
 
   // The opening reset is done once the server echoes every reset-on-open default, or once the user picks a value
   const [resetDoneSlug, setResetDoneSlug] = useState<string | null>(null);
@@ -194,19 +243,46 @@ export function useDataTable<TData>({
   useLayoutEffect(() => {
     if (echoedContext != null && !isAwaitingReset && resetDoneSlug !== slug) setResetDoneSlug(slug);
   }, [echoedContext, isAwaitingReset, resetDoneSlug, slug]);
+  // The clearable defaults filled on opening are done once the server echoes them, or once the user changes a filter
+  const [clearableDoneSlug, setClearableDoneSlug] = useState<string | null>(null);
+  const isAwaitingClearable =
+    clearableSeed?.slug === slug &&
+    clearableDoneSlug !== slug &&
+    ((echoedContext != null && !hasEveryDefault(echoedContext, clearableSeed.context)) ||
+      (echoedPanel != null && !hasEveryDefault(echoedPanel, clearableSeed.panel)));
+  useLayoutEffect(() => {
+    if (clearableSeed?.slug === slug && !isAwaitingClearable && clearableDoneSlug !== slug) {
+      setClearableDoneSlug(slug);
+    }
+  }, [clearableSeed, isAwaitingClearable, clearableDoneSlug, slug]);
   const setUserContext = useCallback(
     (...args: Parameters<typeof setContext>) => {
       setResetDoneSlug(slug);
+      setClearableDoneSlug(slug);
       setContext(...args);
     },
     [slug, setContext],
   );
+  const setUserFilter = useCallback(
+    (...args: Parameters<typeof setFilter>) => {
+      setClearableDoneSlug(slug);
+      setFilter(...args);
+    },
+    [slug, setFilter],
+  );
+  const setUserFilters = useCallback(
+    (...args: Parameters<typeof setFilters>) => {
+      setClearableDoneSlug(slug);
+      setFilters(...args);
+    },
+    [slug, setFilters],
+  );
 
   // The rows on screen were fetched without a default, with a value the opening reset replaces, or with a preset's old
   // days — keep the skeleton
-  const echoedPanel = serverState?.state?.filters.panel;
   const isAwaitingDefaults =
     isAwaitingReset ||
+    isAwaitingClearable ||
     (echoedContext != null && (!hasEveryDefault(echoedContext, defaults) || !holdsRolledPresets(echoedContext))) ||
     (echoedPanel != null && !holdsRolledPresets(echoedPanel));
 
@@ -260,8 +336,8 @@ export function useDataTable<TData>({
       activeViewState,
 
       // Filters
-      setFilters: (filters: Parameters<typeof setFilters>[0]) => setFilters(filters),
-      setFilter,
+      setFilters: (filters: Parameters<typeof setFilters>[0]) => setUserFilters(filters),
+      setFilter: setUserFilter,
       setContext: setUserContext,
       contextValue,
       contextValues,
@@ -286,8 +362,8 @@ export function useDataTable<TData>({
       isSearchDirty,
       activeViewState,
       updateActiveState,
-      setFilters,
-      setFilter,
+      setUserFilters,
+      setUserFilter,
       setUserContext,
       contextValue,
       contextValues,

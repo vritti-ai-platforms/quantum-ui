@@ -53,17 +53,24 @@ export const NumberRuleChips: React.FC<NumberRulesProps> = (rules) => {
 
 // A number field's bounds in words, each amount already formatted: "of 4" for a maximum, "min 2" for a minimum, "2 to 4"
 // for both; undefined without either
-export function boundWords(min: string | undefined, max: string | undefined): string | undefined {
-  if (min !== undefined && max !== undefined) return `${min} to ${max}`;
+export function boundWords(min: string | undefined, max: string | undefined, minExclusive = false): string | undefined {
+  const lower = minExclusive ? 'over' : 'min';
+  if (min !== undefined && max !== undefined) return minExclusive ? `${lower} ${min}, of ${max}` : `${min} to ${max}`;
   if (max !== undefined) return `of ${max}`;
-  if (min !== undefined) return `min ${min}`;
+  if (min !== undefined) return `${lower} ${min}`;
   return undefined;
 }
 
-// Whether a value falls outside its bounds; never while it is empty
-export function isOutOfBounds(value: number | null | undefined, min?: number, max?: number): boolean {
+// Whether a value falls outside its bounds (at or under an exclusive minimum); never while it is empty
+export function isOutOfBounds(
+  value: number | null | undefined,
+  min?: number,
+  max?: number,
+  minExclusive = false,
+): boolean {
   if (value == null || !Number.isFinite(value)) return false;
-  return (max !== undefined && value > max) || (min !== undefined && value < min);
+  const underMin = min !== undefined && (minExclusive ? value <= min : value < min);
+  return (max !== undefined && value > max) || underMin;
 }
 
 // The bound placed right after the text an input shows: an invisible copy of that text (the value, else the
@@ -83,7 +90,12 @@ export const BoundAfterValue: React.FC<{ text: string; bound: string; outOfBound
     )}
   >
     <span className="invisible">{text}</span>
-    <span className={cn('ml-1.5 text-xs text-muted-foreground tabular-nums', outOfBounds && 'text-destructive-ink')}>
+    <span
+      className={cn(
+        'ml-1.5 min-w-0 truncate text-xs text-muted-foreground tabular-nums',
+        outOfBounds && 'text-destructive-ink',
+      )}
+    >
       {bound}
     </span>
   </div>

@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { FilterCondition } from '../types/conditions';
-import { hasEveryDefault, holdsResetDefaults, readValue, readValues, withChange, withDefaults } from './conditions';
+import {
+  hasEveryDefault,
+  holdsResetDefaults,
+  missingDefaults,
+  readValue,
+  readValues,
+  withChange,
+  withDefaults,
+} from './conditions';
 
 const site: FilterCondition = { field: 'site', operator: 'equals', value: 'site-1' };
 const otherSite: FilterCondition = { field: 'site', operator: 'equals', value: 'site-2' };
@@ -54,5 +62,13 @@ describe('hasEveryDefault and holdsResetDefaults', () => {
     assert.equal(holdsResetDefaults([site], [site], ['site']), true);
     assert.equal(holdsResetDefaults([otherSite], [site], ['site']), false);
     assert.equal(holdsResetDefaults([otherSite], [site], []), true);
+  });
+});
+
+describe('missingDefaults', () => {
+  it('returns only the defaults whose field holds no value', () => {
+    assert.deepEqual(missingDefaults([otherSite], [site, period]), [period]);
+    assert.deepEqual(missingDefaults([], [site, period]), [site, period]);
+    assert.deepEqual(missingDefaults([otherSite, period], [site, period]), []);
   });
 });

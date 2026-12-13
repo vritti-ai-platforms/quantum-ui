@@ -66,3 +66,10 @@ export function holdsResetDefaults(
       ),
     );
 }
+
+// The defaults a context or panel has no value for — what a clearable default fills when the view opens
+export function missingDefaults(conditions: FilterCondition[], defaults: FilterCondition[]): FilterCondition[] {
+  return defaults.filter(
+    (defaultCondition) => !conditions.some((condition) => condition.field === defaultCondition.field),
+  );
+}
