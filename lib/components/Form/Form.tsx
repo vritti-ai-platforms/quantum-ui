@@ -183,6 +183,18 @@ function processChildren<
 
             const isUploadFile = child.type === UploadFile;
 
+            // An object field (AddressField) shows each part's message on that part: it gets the nested errors, and
+            // only a message about the whole value as `error`
+            if ((child.type as { takesNestedErrors?: boolean }).takesNestedErrors) {
+              return cloneElement(child, {
+                ...childProps,
+                ...withOwnChange(field, childProps.onChange),
+                error: fieldState.error?.message,
+                errors: fieldState.error,
+                name: undefined,
+              });
+            }
+
             return cloneElement(child, {
               ...childProps,
               ...fieldProps,

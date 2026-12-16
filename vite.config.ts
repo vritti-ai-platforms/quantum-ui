@@ -38,6 +38,9 @@ export default defineConfig({
         // Component entries
         'components/Sidebar': resolve(__dirname, 'lib/components/Sidebar/index.ts'),
         'components/Breadcrumb': resolve(__dirname, 'lib/components/Breadcrumb/index.ts'),
+        'components/AddressField': resolve(__dirname, 'lib/components/AddressField/index.ts'),
+        address: resolve(__dirname, 'lib/address/index.ts'),
+        identifiers: resolve(__dirname, 'lib/identifiers/index.ts'),
         'components/Alert': resolve(__dirname, 'lib/components/Alert/index.ts'),
         'components/Avatar': resolve(__dirname, 'lib/components/Avatar/index.ts'),
         'components/Badge': resolve(__dirname, 'lib/components/Badge/index.ts'),
@@ -168,6 +171,9 @@ export default defineConfig({
         // zod and @hookform/resolvers are intentionally NOT in externals — they're only
         // imported from lib/utils/zod, so Rollup bundles them into the zod chunk only.
         // Apps must consume them via @vritti/quantum-ui/zod.
+        // @vritti/country-rules stays external so the app bundles one copy for AddressField and the /address and
+        // /identifiers re-exports, and a country-rules fix reaches apps without a quantum-ui release
+        if (id === '@vritti/country-rules' || id.startsWith('@vritti/country-rules/')) return true;
         return [
           'react',
           'react-dom',

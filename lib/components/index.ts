@@ -1,3 +1,4 @@
+export * from './AddressField';
 export * from './Alert';
 export * from './AreaChart';
 export * from './Avatar';

@@ -44,6 +44,18 @@
       "types": "./dist/lib/components/Breadcrumb/index.d.ts",
       "import": "./dist/components/Breadcrumb.js"
     },
+    "./AddressField": {
+      "types": "./dist/lib/components/AddressField/index.d.ts",
+      "import": "./dist/components/AddressField.js"
+    },
+    "./address": {
+      "types": "./dist/lib/address/index.d.ts",
+      "import": "./dist/address.js"
+    },
+    "./identifiers": {
+      "types": "./dist/lib/identifiers/index.d.ts",
+      "import": "./dist/identifiers.js"
+    },
     "./Alert": {
       "types": "./dist/lib/components/Alert/index.d.ts",
       "import": "./dist/components/Alert.js"
@@ -599,6 +611,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-table": "^8.21.3",
     "@types/lodash": "^4.17.24",
+    "@vritti/country-rules": "^0.1.0",
     "@xyflow/react": "^12.10.1",
     "axios": "1.20.0",
     "class-variance-authority": "^0.7.1",
