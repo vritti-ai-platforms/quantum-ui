@@ -157,8 +157,8 @@ importers:
         specifier: ^4.17.24
         version: 4.17.24
       '@vritti/country-rules':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.1
+        version: 0.1.1
       '@xyflow/react':
         specifier: ^12.10.1
         version: 12.10.1(@types/react@19.2.14)(immer@11.1.4)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
@@ -2173,8 +2173,8 @@ packages:
   '@volar/typescript@2.4.28':
     resolution: {integrity: sha512-Ja6yvWrbis2QtN4ClAKreeUZPVYMARDYZl9LMEv1iQ1QdepB6wn0jTRxA9MftYmYa4DQ4k/DaSZpFPUfxl8giw==}
 
-  '@vritti/country-rules@0.1.0':
-    resolution: {integrity: sha512-GD3TPxpfUasA1wOWJUlCTG/c19hc1fEDraTPLqllZ1IS/P0eAjPMMdhpTJLTGhuXMxIBkTtDAH1jkYGbBqtQ6Q==}
+  '@vritti/country-rules@0.1.1':
+    resolution: {integrity: sha512-PUc2cjgAOcTOXXxafBEWpFFaJ2YeGi7ufLbqEsDX3oTd26HrtYTcdHNZWaj2lWqa9Z8PkyOOXGUOybIQ0s+lDg==}
 
   '@vue/compiler-core@3.5.34':
     resolution: {integrity: sha512-s9cLyK5mLcvZ4Agva5QgRsQyLKvts9WbU9DB6NqiZkkGEdwmcEiylj5Jbwkp680drF/NNCV8OlAJSe+yMLxaJw==}
@@ -5376,7 +5376,7 @@ snapshots:
       path-browserify: 1.0.1
       vscode-uri: 3.1.0
 
-  '@vritti/country-rules@0.1.0': {}
+  '@vritti/country-rules@0.1.1': {}
 
   '@vue/compiler-core@3.5.34':
     dependencies:

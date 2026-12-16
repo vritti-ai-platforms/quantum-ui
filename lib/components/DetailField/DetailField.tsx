@@ -1,9 +1,12 @@
+import type { Address } from '@vritti/country-rules/address';
 import type React from 'react';
-import { useFormatters } from '../../hooks/useFormatters';
+import { type Formatters, useFormatters } from '../../hooks/useFormatters';
+import { cn } from '../../utils/cn';
 import type { CurrencyAmount } from '../../utils/format';
+import { CopyButton } from '../CopyButton';
 import { Skeleton } from '../Skeleton';
 
-export type DetailFieldType = 'string' | 'number' | 'currency' | 'date' | 'dateTime';
+export type DetailFieldType = 'string' | 'number' | 'currency' | 'date' | 'dateTime' | 'address';
 
 export type { CurrencyAmount };
 
@@ -42,12 +45,77 @@ interface DetailFieldDateTimeProps extends DetailFieldBase {
   timeZone?: string;
 }
 
+interface DetailFieldAddressProps extends DetailFieldBase {
+  type: 'address';
+  value: Address | null | undefined;
+}
+
 export type DetailFieldProps =
   | DetailFieldStringProps
   | DetailFieldNumberProps
   | DetailFieldCurrencyProps
   | DetailFieldDateProps
-  | DetailFieldDateTimeProps;
+  | DetailFieldDateTimeProps
+  | DetailFieldAddressProps;
+
+interface DetailAddressProps {
+  label: React.ReactNode;
+  value: Address | null | undefined;
+  className?: string;
+  fmt: Formatters;
+}
+
+// An address read like a postal label: its street lines in the value's voice, the locality and country after them in a
+// quieter one, in the country's own order; the whole address copies from the label row
+const DetailAddress: React.FC<DetailAddressProps> = ({ label, value, className, fmt }) => {
+  if (!value) {
+    return (
+      <div className={className}>
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <p className="mt-1 font-medium">—</p>
+      </div>
+    );
+  }
+
+  const { rows, country, text } = fmt.addressRows(value);
+  const last = rows[rows.length - 1];
+  const countryInline = last?.kind === 'locality';
+
+  return (
+    <div className={className}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <CopyButton value={text} label="Copy address" className="-my-0.5" />
+      </div>
+      <address className="mt-1 not-italic">
+        {rows.map((row) =>
+          row.kind === 'street' ? (
+            <span key={`street-${row.text}`} className="block break-words font-medium">
+              {row.text}
+            </span>
+          ) : (
+            <span
+              key={`locality-${row.text}`}
+              className="mt-0.5 block break-words text-sm text-muted-foreground tabular-nums"
+            >
+              {row.text}
+              {countryInline && row === last && (
+                <>
+                  <span aria-hidden className="px-1.5 text-muted-foreground/50">
+                    ·
+                  </span>
+                  <span className="sr-only">, </span>
+                  {country}
+                </>
+              )}
+            </span>
+          ),
+        )}
+        {!countryInline && <span className="mt-0.5 block text-sm text-muted-foreground">{country}</span>}
+      </address>
+    </div>
+  );
+};
 
 export const DetailField: React.FC<DetailFieldProps> = (props) => {
   const { label, className, loading } = props;
@@ -60,6 +128,10 @@ export const DetailField: React.FC<DetailFieldProps> = (props) => {
         <Skeleton className="mt-1 h-5 w-32" />
       </div>
     );
+  }
+
+  if (props.type === 'address') {
+    return <DetailAddress label={label} value={props.value} className={className} fmt={fmt} />;
   }
 
   let primary: React.ReactNode;
@@ -95,7 +167,7 @@ export const DetailField: React.FC<DetailFieldProps> = (props) => {
   return (
     <div className={className}>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={`font-medium mt-1${isMono ? ' font-mono' : ''}`}>{primary}</p>
+      <p className={cn('mt-1 font-medium', isMono && 'font-mono')}>{primary}</p>
       {secondary && <p className="mt-1 text-xs text-muted-foreground">{secondary}</p>}
     </div>
   );

@@ -1,9 +1,13 @@
+import type { Address } from '@vritti/country-rules/address';
 import { useMemo } from 'react';
 import { resolveCurrency } from '../utils/currency';
 import {
+  type AddressRows,
   type CurrencyAmount,
   type DisplayQuantity,
   type FormattedValue,
+  formatAddress,
+  formatAddressRows,
   formatCurrency,
   formatDate,
   formatDateTime,
@@ -24,6 +28,8 @@ export interface Formatters {
   quantity: (value: DisplayQuantity | null | undefined) => FormattedValue;
   date: (value: string | null | undefined) => FormattedValue;
   dateTime: (value: string | null | undefined, options?: { timeZone?: string }) => FormattedValue;
+  address: (value: Address | null | undefined, options?: { singleLine?: boolean }) => FormattedValue;
+  addressRows: (value: Address) => AddressRows;
 }
 
 export interface UseFormattersOptions {
@@ -49,6 +55,8 @@ export function useFormatters(options?: UseFormattersOptions): Formatters {
       date: (value) => formatDate(value, { locale }),
       dateTime: (value, options) =>
         formatDateTime(value, { locale, workspaceTimeZone, timeZoneOverride: options?.timeZone }),
+      address: (value, options) => formatAddress(value, { localeTag, singleLine: options?.singleLine }),
+      addressRows: (value) => formatAddressRows(value, { localeTag }),
     }),
     [locale, workspaceTimeZone, workspaceCurrency, localeTag],
   );

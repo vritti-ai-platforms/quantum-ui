@@ -1,5 +1,6 @@
 // Cell components that wrap useFormatters so DataTable rows share DetailField's locale/timezone/currency formatting
 
+import type { Address } from '@vritti/country-rules/address';
 import type React from 'react';
 import { useFormatters } from '../../../hooks/useFormatters';
 import { cn } from '../../../utils/cn';
@@ -69,4 +70,25 @@ export const DateTimeCell: React.FC<DateTimeCellProps> = ({ value, timeZone, cla
   const fmt = useFormatters();
   const { primary } = fmt.dateTime(value, { timeZone });
   return <span className={className}>{primary}</span>;
+};
+
+export interface AddressCellProps {
+  value: Address | null | undefined;
+  className?: string;
+}
+
+// An address in two lines, as on a postal label: its street, then its locality and country quieter; the whole address on
+// one line as the cell's title
+export const AddressCell: React.FC<AddressCellProps> = ({ value, className }) => {
+  const fmt = useFormatters();
+  if (!value) return <span className={className}>—</span>;
+  const { rows, country, text } = fmt.addressRows(value);
+  const street = rows.filter((row) => row.kind === 'street').map((row) => row.text);
+  const locality = [...rows.filter((row) => row.kind === 'locality').map((row) => row.text), country];
+  return (
+    <span className={cn('flex min-w-0 flex-col', className)} title={text.split('\n').join(', ')}>
+      <span className="line-clamp-1 break-words">{street.join(', ')}</span>
+      <span className="line-clamp-1 break-words text-xs text-muted-foreground tabular-nums">{locality.join(', ')}</span>
+    </span>
+  );
 };

@@ -1,5 +1,6 @@
 // Pure value-formatting helpers (no hooks) returning { primary, secondary? } for DetailField, DataTable cells, etc.
 import { tz } from '@date-fns/tz';
+import { type Address, addressLines, addressText, countryName } from '@vritti/country-rules/address';
 import type { Locale } from 'date-fns';
 import { format, isValid, parseISO } from 'date-fns';
 import type React from 'react';
@@ -193,5 +194,69 @@ export const formatDateTime = (
   return {
     primary,
     secondary: `Your time: ${formatWithTimeZone(parsed, 'Pp', userTz, options.locale)} (${userTz})`,
+  };
+};
+
+export interface FormatAddressOptions {
+  localeTag: string;
+  // Joins the lines with commas, for a table cell or a sentence
+  singleLine?: boolean;
+}
+
+// An address as its country writes it, then its country named in the reader's language (see addressText); one line
+// per row, or one line in all
+export const formatAddress = (value: Address | null | undefined, options: FormatAddressOptions): FormattedValue => {
+  if (value == null) return { primary: '—' };
+  return { primary: addressText(value, { locale: options.localeTag, singleLine: options.singleLine }) };
+};
+
+export interface AddressRow {
+  // A street line (line1 / line2) or the locality rows between or around them, joined with commas
+  kind: 'street' | 'locality';
+  text: string;
+}
+
+export interface AddressRows {
+  // The address in the country's order, street lines apart from the locality around them
+  rows: AddressRow[];
+  // The country named in the reader's language
+  country: string;
+  // The whole address, one row per line, for copying
+  text: string;
+}
+
+// An address split for display: its street lines, the country's locality rows run together on one line wherever they
+// sit next to each other ("Hyderabad 500016, Telangana"), and its country, each in the country's own order
+export const formatAddressRows = (value: Address, options: { localeTag: string }): AddressRows => {
+  const street = [value.line1, value.line2]
+    .flatMap((line) => line?.split('\n') ?? [])
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const rows: AddressRow[] = [];
+  const pushLocality = (line: string) => {
+    const text = line.replace(/^[\s,]+|[\s,]+$/g, '');
+    if (!text) return;
+    const last = rows[rows.length - 1];
+    if (last?.kind === 'locality') last.text = `${last.text}, ${text}`;
+    else rows.push({ kind: 'locality', text });
+  };
+  let next = 0;
+  for (const line of addressLines(value)) {
+    const streetLine = street[next];
+    // A row the country shares between the street and a locality part ("1-1 Chiyoda, Tokyo") is split around the street
+    const at = next < street.length ? line.indexOf(streetLine) : -1;
+    if (at === -1) {
+      pushLocality(line);
+      continue;
+    }
+    next++;
+    pushLocality(line.slice(0, at));
+    rows.push({ kind: 'street', text: streetLine });
+    pushLocality(line.slice(at + streetLine.length));
+  }
+  return {
+    rows,
+    country: countryName(value.countryCode, options.localeTag),
+    text: addressText(value, { locale: options.localeTag }),
   };
 };

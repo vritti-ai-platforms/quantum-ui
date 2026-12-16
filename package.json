@@ -5,7 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.8.5",
+  "version": "0.8.7",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -611,7 +611,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-table": "^8.21.3",
     "@types/lodash": "^4.17.24",
-    "@vritti/country-rules": "^0.1.0",
+    "@vritti/country-rules": "^0.1.1",
     "@xyflow/react": "^12.10.1",
     "axios": "1.20.0",
     "class-variance-authority": "^0.7.1",

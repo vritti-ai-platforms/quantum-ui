@@ -4,11 +4,11 @@ import type { AddressInput } from '@vritti/country-rules/address';
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import * as z from 'zod';
+import { zodAddressField } from '../../utils/zod';
 import { Button } from '../Button';
 import { Form } from '../Form';
 import { TextField } from '../TextField';
 import { AddressField } from './AddressField';
-import { zodAddressField } from './zodAddressField';
 
 const meta: Meta<typeof AddressField> = {
   title: 'Components/AddressField',

@@ -5,13 +5,14 @@ export type { CompactTableSkeletonColumn, CompactTableSkeletonProps } from './Co
 export { CompactTableSkeleton } from './CompactTableSkeleton';
 // Cell components — wrap useFormatters() for consistent rendering with DetailField.
 export type {
+  AddressCellProps,
   CurrencyCellProps,
   DateCellProps,
   DateTimeCellProps,
   NumberCellProps,
   StringCellProps,
 } from './cells/cells';
-export { CurrencyCell, DateCell, DateTimeCell, NumberCell, StringCell } from './cells/cells';
+export { AddressCell, CurrencyCell, DateCell, DateTimeCell, NumberCell, StringCell } from './cells/cells';
 // Sub-components
 export { DataTableColumnHeader } from './components/DataTableColumnHeader';
 export { DataTableEmpty } from './components/DataTableEmpty';

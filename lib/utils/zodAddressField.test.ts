@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { zodAddressField } from './zodAddressField';
+import { zodAddressField } from './zod';
 
 function messagesOf(result: { success: boolean; error?: { issues: { path: PropertyKey[]; message: string }[] } }) {
   return result.error?.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`) ?? [];
