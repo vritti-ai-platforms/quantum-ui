@@ -192,6 +192,8 @@ function MultiSelectList({ className, children, ...props }: MultiSelectListProps
 interface MultiSelectRowProps {
   name: string;
   description?: string;
+  // Sits after the name and description, such as a badge
+  endAdornment?: React.ReactNode;
   checked: boolean;
   onToggle: () => void;
   disabled?: boolean;
@@ -201,6 +203,7 @@ interface MultiSelectRowProps {
 const MultiSelectRow = memo(function MultiSelectRow({
   name,
   description,
+  endAdornment,
   checked,
   onToggle,
   disabled,
@@ -251,6 +254,7 @@ const MultiSelectRow = memo(function MultiSelectRow({
         <span className="block truncate">{name}</span>
         {description && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{description}</span>}
       </span>
+      {endAdornment && <span className="flex shrink-0 items-center self-center">{endAdornment}</span>}
     </div>
   );
 });

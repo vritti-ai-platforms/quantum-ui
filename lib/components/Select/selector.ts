@@ -14,22 +14,19 @@ type SelectorOwnedProps = 'optionsEndpoint' | 'options' | 'params' | 'fieldKeys'
 
 type SelectorRenderingProps = 'transformLabel' | 'transformDescription' | 'renderOption' | 'anchor';
 
-type SelectorFieldKeysProp<
-  TFields extends object,
-  TKeys extends string,
-  TSource extends string,
-  TSort extends string,
-> = {
-  fieldKeys?: SelectFieldKeys<TFields, TKeys, TSource, TSort>;
-  ref?: Ref<HTMLButtonElement>;
-};
-
 type SelectorRenderOption<
   TFields extends object,
   TKeys extends string,
   TSource extends string,
   TDefaultKeys extends string,
 > = NonNullable<SelectProps<TFields, NoInfer<SelectorKeys<TKeys, TDefaultKeys>>, TSource>['renderOption']>;
+
+type SelectorFilterRenderOption<
+  TFields extends object,
+  TKeys extends string,
+  TSource extends string,
+  TDefaultKeys extends string,
+> = NonNullable<SelectFilterProps<TFields, NoInfer<SelectorKeys<TKeys, TDefaultKeys>>, TSource>['renderOption']>;
 
 // A usage that passes its own field keys passes its own option row too, so it never shows a row written for other keys
 type SelectorOwnFieldKeysProp<
@@ -43,6 +40,21 @@ type SelectorOwnFieldKeysProp<
   | {
       fieldKeys: SelectFieldKeys<TFields, TKeys, TSource, TSort>;
       renderOption: SelectorRenderOption<TFields, TKeys, TSource, TDefaultKeys>;
+      ref?: Ref<HTMLButtonElement>;
+    };
+
+// The same rule for a filter: its own field keys beyond a sort come with its own option row
+type SelectorFilterOwnFieldKeysProp<
+  TFields extends object,
+  TKeys extends string,
+  TSource extends string,
+  TDefaultKeys extends string,
+  TSort extends string,
+> =
+  | { fieldKeys?: SelectSortFieldKeys<TSort>; ref?: Ref<HTMLButtonElement> }
+  | {
+      fieldKeys: SelectFieldKeys<TFields, TKeys, TSource, TSort>;
+      renderOption: SelectorFilterRenderOption<TFields, TKeys, TSource, TDefaultKeys>;
       ref?: Ref<HTMLButtonElement>;
     };
 
@@ -71,7 +83,7 @@ export type SelectorFilterProps<
   SelectorOwnedProps | 'name'
 > &
   SelectFilterHoldProps<TClearable> &
-  SelectorFieldKeysProp<TFields, TKeys, TSource, TSort> & { name?: string };
+  SelectorFilterOwnFieldKeysProp<TFields, TKeys, TSource, TDefaultKeys, TSort> & { name?: string };
 
 export type SelectorFilterComponent = ComponentType<
   Omit<SelectFilterCommonProps<NoSelectFields, never, string, never>, SelectorOwnedProps | 'name'> &
@@ -86,7 +98,9 @@ export type SelectorFilterRendering<
   TFields extends object,
   TKeys extends string,
   TSource extends string = string,
-> = Partial<Pick<SelectFilterProps<TFields, TKeys, TSource>, 'transformLabel' | 'transformDescription'>>;
+> = Partial<
+  Pick<SelectFilterProps<TFields, TKeys, TSource>, 'transformLabel' | 'transformDescription' | 'renderOption'>
+>;
 
 export interface SelectorDefaults<
   TFields extends object,
@@ -148,10 +162,11 @@ export function selectorFilterProps<
   fieldKeys: SelectFieldKeys<TFields, TKeys, TSource, TSort> | undefined,
 ): SelectorFilterRendering<TFields, SelectorKeys<TKeys, TDefaultKeys>, TSource> &
   SelectorFieldKeysResult<TFields, TKeys, TSource, TDefaultKeys, TSort> {
-  const { transformLabel, transformDescription, fieldKeys: keys } = selectorProps(defaults, fieldKeys);
+  const { transformLabel, transformDescription, renderOption, fieldKeys: keys } = selectorProps(defaults, fieldKeys);
   return {
     ...(transformDescription ? { transformDescription } : {}),
     ...(transformLabel ? { transformLabel } : {}),
+    ...(renderOption ? { renderOption } : {}),
     fieldKeys: keys,
   } as SelectorFilterRendering<TFields, SelectorKeys<TKeys, TDefaultKeys>, TSource> &
     SelectorFieldKeysResult<TFields, TKeys, TSource, TDefaultKeys, TSort>;

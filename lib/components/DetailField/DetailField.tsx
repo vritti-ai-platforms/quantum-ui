@@ -167,7 +167,7 @@ export const DetailField: React.FC<DetailFieldProps> = (props) => {
   return (
     <div className={className}>
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn('mt-1 font-medium', isMono && 'font-mono')}>{primary}</p>
+      <div className={cn('mt-1 font-medium', isMono && 'font-mono')}>{primary}</div>
       {secondary && <p className="mt-1 text-xs text-muted-foreground">{secondary}</p>}
     </div>
   );

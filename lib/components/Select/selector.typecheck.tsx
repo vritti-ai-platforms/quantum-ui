@@ -9,6 +9,7 @@ import { MultiSelect } from './components/MultiSelect/MultiSelect';
 import { SingleSelect } from './components/SingleSelect/SingleSelect';
 import { Select } from './Select';
 import { SelectFilter } from './SelectFilter';
+import { SelectOptionRow } from './SelectOptionRow';
 import {
   type SelectorDefaults,
   type SelectorFilterComponent,
@@ -262,7 +263,25 @@ export const usages = (
     {/* @ts-expect-error a direction is asc or desc */}
     <Select name="supplierId" optionsEndpoint="select-api/suppliers" fieldKeys={{ orderDirection: 'up' }} />
 
+    {/* @ts-expect-error a filter's own field keys come with its own option row */}
     <SupplierFilter fieldKeys={{ descriptionKey: 'code' }} />
+    <SupplierFilter fieldKeys={{ descriptionKey: 'code' }} renderOption={(row) => <SelectOptionRow {...row} />} />
+    <SupplierFilter
+      multiple
+      fieldKeys={{ descriptionKey: 'code' }}
+      renderOption={(row) => <SelectOptionRow {...row} endAdornment={row.option.description} />}
+    />
+    <SupplierFilter
+      multiple
+      fieldKeys={{ additionalKeys: 'currencyCode' }}
+      renderOption={({ option, selected }) => (selected ? option.additionals.currencyCode : option.label)}
+    />
+    <SupplierFilter
+      fieldKeys={{ additionalKeys: 'currencyCode' }}
+      // @ts-expect-error the row reads only the keys the usage asked for
+      renderOption={({ option }) => option.additionals.paymentTermName}
+    />
+    <SupplierFilter renderOption={({ option }) => option.additionals.paymentTermName} />
     <SupplierFilter fieldKeys={{ orderByKey: 'newest', orderDirection: 'desc' }} />
     {/* @ts-expect-error oldest is not a sort the filter offers */}
     <SupplierFilter fieldKeys={{ orderByKey: 'oldest' }} />

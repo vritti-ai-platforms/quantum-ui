@@ -66,11 +66,12 @@ type EmptyFilterClearable<TClearable extends boolean> = [TClearable] extends [fa
 // How a filter comes to hold a value. A multi-select is emptied by unticking every option and ignores `selectFirst`, so
 // it takes none. A single filter never clearable (`clearable` false) always holds a value: it is passed one, or
 // `selectFirst` picks the first option. A union on `multiple` and `selectFirst` only — `clearable` stays the inferred
-// TClearable in every member, so a computed `clearable` still compiles
+// TClearable in every member, so a computed `clearable` still compiles, and a filter passed a value takes any
+// `selectFirst`, so a computed one compiles without TypeScript splitting it across the members
 export type SelectFilterHoldProps<TClearable extends boolean> =
   | { multiple: true; clearable?: TClearable; selectFirst?: never; value?: SelectFilterValue }
   | { multiple?: false; clearable?: TClearable; selectFirst: true; value?: SelectFilterValue }
-  | { multiple?: false; clearable?: TClearable; selectFirst?: false; value: SelectFilterValue }
+  | { multiple?: false; clearable?: TClearable; selectFirst?: boolean; value: SelectFilterValue }
   | {
       multiple?: false;
       clearable?: EmptyFilterClearable<TClearable>;

@@ -14,6 +14,8 @@ export type { SelectProps } from './Select';
 export { Select } from './Select';
 export type { SelectFilterProps } from './SelectFilter';
 export { SelectFilter } from './SelectFilter';
+export type { SelectOptionRowProps } from './SelectOptionRow';
+export { SelectOptionRow } from './SelectOptionRow';
 export type {
   SelectorDefaults,
   SelectorFilterComponent,

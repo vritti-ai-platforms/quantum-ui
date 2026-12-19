@@ -1,6 +1,6 @@
 import { ChevronDownIcon, Loader2, X } from 'lucide-react';
 import type React from 'react';
-import { forwardRef, useState } from 'react';
+import { Fragment, forwardRef, useState } from 'react';
 import { PopoverTrigger } from '../../../../../shadcn/shadcnPopover';
 import {
   Select as RadixSelect,
@@ -24,6 +24,7 @@ import { cn } from '../../../../../shadcn/utils';
 import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode } from '../../contextAnchor';
 import { useSingleSelect } from '../../hooks/useSingleSelect';
 import type { AnySelectOption, AsyncSelectState, SelectGroup, SelectValue } from '../../types';
+import type { SingleSelectOptionRenderProps } from './SingleSelect';
 
 export interface SelectFilterOperator {
   value: string;
@@ -55,6 +56,7 @@ export interface SingleSelectFilterProps<TOption extends AnySelectOption = AnySe
   searchPlaceholder?: string;
   asyncState?: AsyncSelectState;
   onOpenChange?: (open: boolean) => void;
+  renderOption?: (props: SingleSelectOptionRenderProps<TOption>) => React.ReactNode;
   transformLabel?: (label: string, option: TOption, context: 'option' | 'trigger') => string;
   transformDescription?: (description: string, option: TOption) => string;
   /** Whether the chosen option can be cleared — independent of `mode`. Defaults to `true`. */
@@ -91,6 +93,7 @@ export const SingleSelectFilter = forwardRef(
       searchPlaceholder = 'Search...',
       asyncState,
       onOpenChange,
+      renderOption,
       transformLabel,
       transformDescription,
     }: SingleSelectFilterProps<TOption>,
@@ -135,6 +138,18 @@ export const SingleSelectFilter = forwardRef(
 
     // Renders a single option row
     function renderRow(option: TOption) {
+      if (renderOption) {
+        return (
+          <Fragment key={String(option.value)}>
+            {renderOption({
+              option,
+              selected: state.selectedValue === option.value,
+              onSelect: () => handleSelectOption(option.value),
+              multiple: false,
+            })}
+          </Fragment>
+        );
+      }
       const optionLabel = transformLabel ? transformLabel(option.label, option, 'option') : option.label;
       const optionDescription = option.description
         ? transformDescription

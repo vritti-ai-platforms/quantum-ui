@@ -31,6 +31,8 @@ export interface SingleSelectOptionRenderProps<TOption extends AnySelectOption =
   option: TOption;
   selected: boolean;
   onSelect: () => void;
+  // Whether the list picks several options, so the row draws a checkbox rather than a check
+  multiple: boolean;
 }
 
 export type SingleSelectLabelTransformContext = 'trigger' | 'option';
@@ -159,6 +161,7 @@ export const SingleSelect = forwardRef(
               option,
               selected: state.selectedValue === option.value,
               onSelect: () => handleSelectOption(option.value),
+              multiple: false,
             })}
           </Fragment>
         );

@@ -179,6 +179,8 @@ function SingleSelectList({ className, children, ...props }: SingleSelectListPro
 interface SingleSelectRowProps {
   name: string;
   description?: string;
+  // Sits after the name and description, such as a badge
+  endAdornment?: React.ReactNode;
   selected: boolean;
   onSelect: () => void;
   disabled?: boolean;
@@ -188,6 +190,7 @@ interface SingleSelectRowProps {
 const SingleSelectRow = memo(function SingleSelectRow({
   name,
   description,
+  endAdornment,
   selected,
   onSelect,
   disabled,
@@ -215,8 +218,8 @@ const SingleSelectRow = memo(function SingleSelectRow({
       aria-disabled={disabled}
       tabIndex={disabled ? undefined : 0}
       className={cn(
-        'relative flex w-full cursor-default flex-col items-start rounded-md pr-8 px-2 text-sm outline-hidden select-none',
-        description ? 'min-h-11 justify-center py-1.5' : 'h-8 justify-center',
+        'relative flex w-full cursor-default items-center gap-2 rounded-md pr-8 px-2 text-sm outline-hidden select-none',
+        description ? 'min-h-11 py-1.5' : 'h-8',
         'hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
         className,
@@ -225,8 +228,11 @@ const SingleSelectRow = memo(function SingleSelectRow({
       onClick={handleClick}
       onKeyDown={handleKeyDown}
     >
-      <span className="truncate">{name}</span>
-      {description && <span className="truncate text-xs text-muted-foreground mt-0.5">{description}</span>}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{name}</span>
+        {description && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{description}</span>}
+      </span>
+      {endAdornment && <span className="flex shrink-0 items-center">{endAdornment}</span>}
       <span className="absolute right-2 flex size-3.5 items-center justify-center">
         {selected && <CheckIcon className="size-4" />}
       </span>

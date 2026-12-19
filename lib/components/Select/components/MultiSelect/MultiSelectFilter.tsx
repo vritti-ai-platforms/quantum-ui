@@ -1,6 +1,6 @@
 import { ChevronDownIcon, Loader2, X } from 'lucide-react';
 import type React from 'react';
-import { forwardRef, useState } from 'react';
+import { Fragment, forwardRef, useState } from 'react';
 import {
   MultiSelectActions,
   MultiSelectContent,
@@ -18,6 +18,7 @@ import { cn } from '../../../../../shadcn/utils';
 import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode } from '../../contextAnchor';
 import { useMultiSelect } from '../../hooks/useMultiSelect';
 import type { AnySelectOption, AsyncSelectState, SelectGroup, SelectValue as SelectValueType } from '../../types';
+import type { MultiSelectOptionRenderProps } from './MultiSelect';
 
 export interface MultiSelectFilterOperator {
   value: string;
@@ -56,6 +57,7 @@ export interface MultiSelectFilterProps<TOption extends AnySelectOption = AnySel
   searchPlaceholder?: string;
   asyncState?: AsyncSelectState;
   onOpenChange?: (open: boolean) => void;
+  renderOption?: (props: MultiSelectOptionRenderProps<TOption>) => React.ReactNode;
   transformLabel?: (label: string, option: TOption, context: 'option' | 'trigger') => string;
   transformDescription?: (description: string, option: TOption) => string;
   /** `filter` (default) is an applied filter chip; `context` is a DataTable context-bar selector — label and a summary
@@ -91,6 +93,7 @@ export const MultiSelectFilter = forwardRef(
       searchPlaceholder = 'Search...',
       asyncState,
       onOpenChange,
+      renderOption,
       transformLabel,
       transformDescription,
     }: MultiSelectFilterProps<TOption>,
@@ -136,6 +139,18 @@ export const MultiSelectFilter = forwardRef(
 
     // Renders a single option row
     function renderRow(option: TOption) {
+      if (renderOption) {
+        return (
+          <Fragment key={String(option.value)}>
+            {renderOption({
+              option,
+              selected: state.selectedSet.has(option.value),
+              onSelect: () => state.toggleOption(option.value),
+              multiple: true,
+            })}
+          </Fragment>
+        );
+      }
       const optionLabel = transformLabel ? transformLabel(option.label, option, 'option') : option.label;
       const optionDescription = option.description
         ? transformDescription

@@ -161,7 +161,10 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
 
     // For number fields, prefer the raw typed string when it represents the same value as the stored number, preserving intermediate states like "0.", "1.50", "-".
     let displayValue: TextFieldProps['value'] = props.value;
-    if (isNumberType && typeof props.value === 'number') {
+    // A nullable number (zodNumericField({ nullable: true })) holding null is an empty field
+    if (isNumberType && props.value === null) {
+      displayValue = rawInput;
+    } else if (isNumberType && typeof props.value === 'number') {
       if (Number.isNaN(props.value)) {
         displayValue = rawInput;
       } else if (rawInput !== '' && Number(rawInput) === props.value) {

@@ -134,6 +134,7 @@ export const MultiSelect = forwardRef(
               option,
               selected: state.selectedSet.has(option.value),
               onSelect: () => state.toggleOption(option.value),
+              multiple: true,
             })}
           </Fragment>
         );
