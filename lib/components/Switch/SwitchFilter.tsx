@@ -5,7 +5,7 @@ import { cn } from '../../../shadcn/utils';
 import type { FilterCondition } from '../../types/conditions';
 import { withDisabledTip } from '../../utils/disabledTip';
 import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate';
-import { CONTEXT_ANCHOR_CLASS, ContextAnchorLabel, type FilterMode } from '../Select/contextAnchor';
+import { CONTEXT_ANCHOR_CLASS, ContextAnchorLabel, type FilterMode, filterChipClass } from '../Select/contextAnchor';
 import { Skeleton } from '../Skeleton';
 
 // The condition a SwitchFilter holds while on: the field equals 'true', the string a server boolean filter matches
@@ -26,10 +26,6 @@ export interface SwitchFilterProps {
   permission?: string;
   className?: string;
 }
-
-// The filter-mode chip, matching the rest of the filter family
-const FILTER_CHIP_CLASS =
-  'inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-colors';
 
 // The whole control is the switch's label, so it takes the switch's focus ring and disabled look
 const LABEL_STATE_CLASS =
@@ -78,15 +74,7 @@ export const SwitchFilter: React.FC<SwitchFilterProps> = ({
   return withDisabledTip(
     <label
       htmlFor={switchId}
-      className={cn(
-        isContext ? CONTEXT_ANCHOR_CLASS : FILTER_CHIP_CLASS,
-        LABEL_STATE_CLASS,
-        !isContext &&
-          (checked
-            ? 'border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20'
-            : 'border-input bg-transparent hover:bg-accent hover:text-accent-foreground'),
-        className,
-      )}
+      className={cn(isContext ? CONTEXT_ANCHOR_CLASS : filterChipClass(checked), LABEL_STATE_CLASS, className)}
     >
       {locked && <PermissionLockIcon reason={reason} className="size-3.5 shrink-0" />}
       {isContext ? <ContextAnchorLabel>{label}</ContextAnchorLabel> : <span className="truncate">{label}</span>}

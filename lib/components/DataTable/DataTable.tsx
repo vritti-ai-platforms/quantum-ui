@@ -43,10 +43,17 @@ const densityClasses: Record<DensityType, string> = {
 
 const NO_FILTERS: FilterCondition[] = [];
 
-// Builds "No results match your search, your filters and this view." from the active flags
+// How much of the width the fixed columns leave a column, or the columns in its group, take: 0 for a fixed width
+function growWeight<TData>(column: Column<TData, unknown>): number {
+  return column.getLeafColumns().reduce((total, leaf) => {
+    const grow = leaf.columnDef.meta?.grow;
+    return total + (grow === true ? 1 : typeof grow === 'number' && grow > 0 ? grow : 0);
+  }, 0);
+}
+
 // Whether a column, or a column in its group, takes the width the others leave instead of a fixed width
 function grows<TData>(column: Column<TData, unknown>): boolean {
-  return column.getLeafColumns().some((leaf) => leaf.columnDef.meta?.grow === true);
+  return growWeight(column) > 0;
 }
 
 // Where a column sits in its column group, by the group's visible columns; an ungrouped column is in none
@@ -90,6 +97,7 @@ function GroupBracket({ children, controls }: { children: React.ReactNode; contr
   );
 }
 
+// Builds "No results match your search, your filters and this view." from the active flags
 function buildNoResultsDescription(flags: {
   hasActiveSearch: boolean;
   hasActiveFilters: boolean;
@@ -247,12 +255,22 @@ export function DataTable<TData>({
   const columnCount = table.getVisibleLeafColumns().length;
   // Each visible column's own width for both tables: a fixed-layout table otherwise sizes its columns from its first row,
   // which under grouped headers is the group row and splits a group's width evenly across the columns it spans
+  // A growing column's width is its weight's share of 100%: the fixed columns keep their sizes and the growing ones split
+  // what is left by weight
+  const totalGrowWeight = table.getVisibleLeafColumns().reduce((total, column) => total + growWeight(column), 0);
   const columnWidths = (
     <colgroup>
       {table.getVisibleLeafColumns().map((column) => (
         <col
           key={column.id}
-          style={{ width: column.id === 'actions' ? 70 : grows(column) ? undefined : column.getSize() }}
+          style={{
+            width:
+              column.id === 'actions'
+                ? 70
+                : grows(column)
+                  ? `${(growWeight(column) / totalGrowWeight) * 100}%`
+                  : column.getSize(),
+          }}
         />
       ))}
     </colgroup>

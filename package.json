@@ -5,7 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.8.8",
+  "version": "0.8.9",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -67,6 +67,18 @@
     "./Badge": {
       "types": "./dist/lib/components/Badge/index.d.ts",
       "import": "./dist/components/Badge.js"
+    },
+    "./ActivityFeed": {
+      "types": "./dist/lib/components/ActivityFeed/index.d.ts",
+      "import": "./dist/components/ActivityFeed.js"
+    },
+    "./SegmentedControl": {
+      "types": "./dist/lib/components/SegmentedControl/index.d.ts",
+      "import": "./dist/components/SegmentedControl.js"
+    },
+    "./IssuesIndicator": {
+      "types": "./dist/lib/components/IssuesIndicator/index.d.ts",
+      "import": "./dist/components/IssuesIndicator.js"
     },
     "./Kbd": {
       "types": "./dist/lib/components/Kbd/index.d.ts",
@@ -248,21 +260,21 @@
       "types": "./dist/lib/components/HierarchyGraph/index.d.ts",
       "import": "./dist/components/HierarchyGraph.js"
     },
-    "./DatePicker": {
-      "types": "./dist/lib/components/DatePicker/index.d.ts",
-      "import": "./dist/components/DatePicker.js"
+    "./Date": {
+      "types": "./dist/lib/components/Date/index.d.ts",
+      "import": "./dist/components/Date.js"
     },
-    "./DateRangePicker": {
-      "types": "./dist/lib/components/DateRangePicker/index.d.ts",
-      "import": "./dist/components/DateRangePicker.js"
+    "./DateRange": {
+      "types": "./dist/lib/components/DateRange/index.d.ts",
+      "import": "./dist/components/DateRange.js"
     },
-    "./DateTimeRangePicker": {
-      "types": "./dist/lib/components/DateTimeRangePicker/index.d.ts",
-      "import": "./dist/components/DateTimeRangePicker.js"
+    "./DateTimeRange": {
+      "types": "./dist/lib/components/DateTimeRange/index.d.ts",
+      "import": "./dist/components/DateTimeRange.js"
     },
-    "./DateTimePicker": {
-      "types": "./dist/lib/components/DateTimePicker/index.d.ts",
-      "import": "./dist/components/DateTimePicker.js"
+    "./DateTime": {
+      "types": "./dist/lib/components/DateTime/index.d.ts",
+      "import": "./dist/components/DateTime.js"
     },
     "./components/ConfirmHost": {
       "types": "./dist/lib/components/ConfirmHost/index.d.ts",
@@ -339,10 +351,6 @@
     "./UploadFile": {
       "types": "./dist/lib/components/UploadFile/index.d.ts",
       "import": "./dist/components/UploadFile.js"
-    },
-    "./DateFilter": {
-      "types": "./dist/lib/components/DateFilter/index.d.ts",
-      "import": "./dist/components/DateFilter.js"
     },
     "./ValueFilter": {
       "types": "./dist/lib/components/ValueFilter/index.d.ts",

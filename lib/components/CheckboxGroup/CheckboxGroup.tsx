@@ -23,6 +23,8 @@ export interface CheckboxOption {
 }
 
 export interface CheckboxGroupProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   options: CheckboxOption[];
   value?: string[];
   onValueChange?: (value: string[]) => void;
@@ -50,6 +52,7 @@ export const CheckboxGroup = React.forwardRef<HTMLFieldSetElement, CheckboxGroup
       onValueChange,
       defaultValue,
       label,
+      required,
       description,
       error,
       orientation = 'vertical',
@@ -186,7 +189,7 @@ export const CheckboxGroup = React.forwardRef<HTMLFieldSetElement, CheckboxGroup
       <FieldSet ref={ref} data-invalid={hasError || undefined} className={className} {...props}>
         {label ? (
           <div className="flex items-center justify-between gap-4">
-            <FieldLegend variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
+            <FieldLegend required={required} variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
               {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
               {label}
             </FieldLegend>

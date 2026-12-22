@@ -1,7 +1,12 @@
+import { FileClock } from 'lucide-react';
 import { AnimatePresence, motion, type Target, useReducedMotion } from 'motion/react';
 import * as React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../shadcn/shadcnTooltip';
 import { cn } from '../../../shadcn/utils';
 import { announceLayoutAnimation } from '../../hooks/useMeasuredHeight';
+import { Button } from '../Button';
+import { usePermission } from '../PermissionGate';
 import { STEPPER_ANIMATION_MS, type StepProgressMode } from '../StepProgressIndicator/constants';
 import {
   CollapsedSteps,
@@ -18,6 +23,35 @@ function stepperTransition(reduceMotion: boolean | null): StepTransition {
   return { duration: reduceMotion ? 0 : STEPPER_ANIMATION_MS / 1000, ease: [0.4, 0, 0.2, 1] };
 }
 
+// The header's way to the page's activity: a quiet icon button (a record with a clock — its change history) leading the
+// actions, so the primary action keeps the trailing edge, named by a tooltip. A permission gates it as any button's does:
+// absent without the role, disabled with the lock's reason when the plan or site locks it
+function ActivityLink({ to, permission }: { to: string; permission?: string }) {
+  const navigate = useNavigate();
+  const { locked } = usePermission(permission);
+  const button = (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label="Activity"
+      permission={permission}
+      className="text-muted-foreground hover:text-foreground"
+      onClick={() => navigate(to)}
+    >
+      <FileClock className="size-4.5" />
+    </Button>
+  );
+  if (locked) return button;
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>{button}</TooltipTrigger>
+        <TooltipContent>Activity</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 // A part of the header that opens from and closes to zero height, fading and sliding a few px as it goes. Clipped
 // while it animates; the parts pad themselves so a focus ring stays inside the clip. A negative bottom margin that
 // cancels such padding animates with the height, so a closed part takes no room at all
@@ -32,6 +66,9 @@ export interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   titleSlot?: React.ReactNode;
   description?: string;
   actions?: React.ReactNode;
+  // Where the page's feature activity opens; draws an Activity button leading the actions, gated by activityPermission
+  activityTo?: string;
+  activityPermission?: string;
   // A step bar inside the header: expanded under the header row, or collapsed into a row in place of the description
   stepper?: StepProgressStepsProps;
   // Controlled stepper mode; pair with onStepperModeChange
@@ -50,7 +87,9 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
       title,
       titleSlot,
       description,
-      actions,
+      actions: pageActions,
+      activityTo,
+      activityPermission,
       stepper,
       stepperMode,
       defaultStepperMode = 'expanded',
@@ -61,6 +100,16 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
     },
     ref,
   ) => {
+    const { granted: activityGranted } = usePermission(activityPermission);
+    const showActivity = !!activityTo && activityGranted;
+    const actions =
+      pageActions || showActivity ? (
+        <>
+          {showActivity && <ActivityLink to={activityTo} permission={activityPermission} />}
+          {showActivity && pageActions && <span aria-hidden className="h-5 w-px shrink-0 bg-border" />}
+          {pageActions}
+        </>
+      ) : undefined;
     const [innerMode, setInnerMode] = React.useState<StepProgressMode>(defaultStepperMode);
     const reduceMotion = useReducedMotion();
     const isCollapsed = !!stepper && stepperCollapsible && (stepperMode ?? innerMode) === 'collapsed';

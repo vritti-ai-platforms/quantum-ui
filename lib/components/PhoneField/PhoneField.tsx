@@ -7,6 +7,8 @@ import { withDisabledTip } from '../../utils/disabledTip';
 import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate';
 
 export interface PhoneFieldProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   name?: string;
 
   value?: Value;
@@ -43,6 +45,7 @@ export const PhoneField = React.forwardRef<HTMLInputElement, PhoneFieldProps>(
       onCountryChange,
       defaultCountry = 'IN',
       label,
+      required,
       description,
       error,
       disabled: disabledProp,
@@ -73,7 +76,7 @@ export const PhoneField = React.forwardRef<HTMLInputElement, PhoneFieldProps>(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLabel>
@@ -90,6 +93,7 @@ export const PhoneField = React.forwardRef<HTMLInputElement, PhoneFieldProps>(
               disabled={disabled}
               placeholder={placeholder}
               aria-describedby={description || error ? `${fieldId}-description ${fieldId}-error` : undefined}
+              aria-required={required}
               aria-invalid={hasError}
               style={phoneInputStyle}
               className={cn(

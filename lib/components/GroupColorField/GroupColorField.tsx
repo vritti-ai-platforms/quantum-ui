@@ -5,6 +5,8 @@ import { cn } from '../../../shadcn/utils';
 import { GROUP_COLORS, type GroupColorKey } from '../../utils/colors';
 
 export interface GroupColorFieldProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   name?: string;
 
   value?: GroupColorKey | null;
@@ -29,7 +31,7 @@ const selectedClass = 'ring-2 ring-ring ring-offset-2 ring-offset-background';
 // Swatch picker over the group palette; the leading "no color" swatch clears the value to null. The ref goes to the
 // picked swatch so a form can focus the field, and leaving the swatches marks it touched
 export const GroupColorField = React.forwardRef<HTMLButtonElement, GroupColorFieldProps>(
-  ({ value, onChange, onBlur, label = 'Color', error, disabled, className }, ref) => {
+  ({ value, onChange, onBlur, label = 'Color', required, error, disabled, className }, ref) => {
     const labelId = React.useId();
     const picked = value ?? null;
 
@@ -39,7 +41,11 @@ export const GroupColorField = React.forwardRef<HTMLButtonElement, GroupColorFie
 
     return (
       <Field data-disabled={disabled} data-invalid={!!error} className={className}>
-        {label && <FieldLabel id={labelId}>{label}</FieldLabel>}
+        {label && (
+          <FieldLabel required={required} id={labelId}>
+            {label}
+          </FieldLabel>
+        )}
         <fieldset
           aria-labelledby={label ? labelId : undefined}
           disabled={disabled}

@@ -1,17 +1,14 @@
 import { isBefore, startOfDay } from 'date-fns';
-import { CalendarIcon } from 'lucide-react';
 import type React from 'react';
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import type { DateRange } from 'react-day-picker';
-import { Button } from '../../../shadcn/shadcnButton';
 import { Calendar, type CalendarProps } from '../../../shadcn/shadcnCalendar';
-import { Input } from '../../../shadcn/shadcnInput';
-import { Popover, PopoverContent, PopoverTrigger } from '../../../shadcn/shadcnPopover';
-import { cn } from '../../../shadcn/utils';
 import { useWorkspaceTimeZone } from '../../hooks/useWorkspaceTimeZone';
-import { withDisabledTip } from '../../utils/disabledTip';
+import { ClearFooter, rangeClearActions } from '../DateInput/ClearFooter';
 import { DATE_FIELD_CLASS, DateSegments, SEGMENT_SEPARATOR_CLASS } from '../DateInput/DateSegments';
-import { earliest, isWithinDays, latest } from '../DateInput/dateParts';
+import { earliest, isWithinDays, latest, outsideDays } from '../DateInput/dateParts';
+import { PICKER_ACTIONS_CLASS, PickerDisplayInput, PickerField } from '../DateInput/PickerField';
+import { CalendarButton, PickerPopover } from '../DateInput/PickerPopover';
 import { TimeSegments } from '../DateInput/TimeSegments';
 import { useDateLocale } from '../DateInput/useDateLocale';
 import { useDropOutsideBounds } from '../DateInput/useDropOutsideBounds';
@@ -24,9 +21,7 @@ import {
   toZonedTime,
   withTime,
 } from '../DateInput/zonedDateTime';
-import { ClearFooter, rangeClearActions } from '../DatePicker/ClearFooter';
-import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
-import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate';
+import { usePermission } from '../PermissionGate';
 
 export interface DateTimeRange {
   from?: string;
@@ -34,6 +29,8 @@ export interface DateTimeRange {
 }
 
 export interface DateTimeRangePickerProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   /** In a Form, the field holding the start (ISO date-time, null when open) */
   fromName?: string;
   /** In a Form, the field holding the end (ISO date-time, null when open) */
@@ -78,6 +75,7 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
       fromName,
       toName,
       label,
+      required,
       description,
       error,
       placeholder = 'Select date & time range',
@@ -103,7 +101,7 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
     ref,
   ) => {
     const gate = usePermission(permission);
-    const { granted, locked, reason } = gate;
+    const { granted, locked } = gate;
     // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
     const disabled = disabledProp || locked;
     const { locale, date: dateLayout, time: timeLayout } = useDateLocale();
@@ -207,150 +205,126 @@ export const DateTimeRangePicker = forwardRef<HTMLInputElement, DateTimeRangePic
     }
 
     return (
-      <Field data-disabled={disabled} className={className}>
-        {label && (
-          <FieldLabel htmlFor={inputId} className={cn(locked && 'items-center gap-1.5')}>
-            {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
-            {label}
-          </FieldLabel>
+      <PickerField
+        label={label}
+        required={required}
+        inputId={inputId}
+        gate={gate}
+        disabled={disabled === true}
+        description={description}
+        error={error}
+        className={className}
+      >
+        {disableInput ? (
+          <PickerDisplayInput
+            ref={ref}
+            id={inputId}
+            name={fromName}
+            value={displayText ?? ''}
+            placeholder={placeholder}
+            disabled={disabled === true}
+            required={required}
+            invalid={!!error}
+            onOpen={() => setOpen(true)}
+            onBlur={onBlur}
+          />
+        ) : (
+          <div dir={dateLayout.direction} className={DATE_FIELD_CLASS}>
+            <DateSegments
+              value={fromDay}
+              onChange={(day) => takeFrom(at(day, fromTime))}
+              layout={dateLayout}
+              minDay={minDay}
+              maxDay={maxDay}
+              referenceMonth={month ?? new Date()}
+              onDraftMonth={setMonth}
+              label={label ? `${label} from` : undefined}
+              id={inputId}
+              name={fromName}
+              disabled={disabled}
+              invalid={!!error}
+              inputRef={ref}
+              onOpenCalendar={() => setOpen(true)}
+              onLeave={() => onBlur?.()}
+            />
+            <TimeSegments
+              value={fromTime}
+              onChange={(time) => {
+                setFromTime(time);
+                if (fromDay && time) takeFrom(at(fromDay, time));
+              }}
+              layout={timeLayout}
+              label={label ? `${label} from` : undefined}
+              disabled={disabled}
+              invalid={!!error}
+              onLeave={() => onBlur?.()}
+            />
+            <span className={SEGMENT_SEPARATOR_CLASS}>–</span>
+            <DateSegments
+              value={toDay}
+              onChange={(day) => takeTo(at(day, toTime))}
+              layout={dateLayout}
+              minDay={latest([minDay, fromDay])}
+              maxDay={maxDay}
+              referenceMonth={month ?? fromDay ?? new Date()}
+              onDraftMonth={setMonth}
+              label={label ? `${label} to` : undefined}
+              disabled={disabled}
+              invalid={!!error}
+              name={toName}
+              inputRef={toRef}
+              onOpenCalendar={() => setOpen(true)}
+              onLeave={() => onBlur?.()}
+            />
+            <TimeSegments
+              value={toTime}
+              onChange={(time) => {
+                setToTime(time);
+                if (toDay && time) takeTo(at(toDay, time));
+              }}
+              layout={timeLayout}
+              label={label ? `${label} to` : undefined}
+              disabled={disabled}
+              invalid={!!error}
+              onLeave={() => onBlur?.()}
+            />
+          </div>
         )}
-        {withDisabledTip(
-          <div className="relative">
-            {disableInput ? (
-              <Input
-                ref={ref}
-                id={inputId}
-                name={fromName}
-                value={displayText ?? ''}
-                disabled={disabled}
-                readOnly
-                aria-invalid={!!error}
-                placeholder={placeholder}
-                className="w-full pr-10"
-                onClick={() => !disabled && setOpen(true)}
-                onBlur={() => onBlur?.()}
-              />
-            ) : (
-              <div dir={dateLayout.direction} className={DATE_FIELD_CLASS}>
-                <DateSegments
-                  value={fromDay}
-                  onChange={(day) => takeFrom(at(day, fromTime))}
-                  layout={dateLayout}
-                  minDay={minDay}
-                  maxDay={maxDay}
-                  referenceMonth={month ?? new Date()}
-                  onDraftMonth={setMonth}
-                  label={label ? `${label} from` : undefined}
-                  id={inputId}
-                  name={fromName}
-                  disabled={disabled}
-                  invalid={!!error}
-                  inputRef={ref}
-                  onOpenCalendar={() => setOpen(true)}
-                  onLeave={() => onBlur?.()}
-                />
-                <TimeSegments
-                  value={fromTime}
-                  onChange={(time) => {
-                    setFromTime(time);
-                    if (fromDay && time) takeFrom(at(fromDay, time));
-                  }}
-                  layout={timeLayout}
-                  label={label ? `${label} from` : undefined}
-                  disabled={disabled}
-                  invalid={!!error}
-                  onLeave={() => onBlur?.()}
-                />
-                <span className={SEGMENT_SEPARATOR_CLASS}>–</span>
-                <DateSegments
-                  value={toDay}
-                  onChange={(day) => takeTo(at(day, toTime))}
-                  layout={dateLayout}
-                  minDay={latest([minDay, fromDay])}
-                  maxDay={maxDay}
-                  referenceMonth={month ?? fromDay ?? new Date()}
-                  onDraftMonth={setMonth}
-                  label={label ? `${label} to` : undefined}
-                  disabled={disabled}
-                  invalid={!!error}
-                  name={toName}
-                  inputRef={toRef}
-                  onOpenCalendar={() => setOpen(true)}
-                  onLeave={() => onBlur?.()}
-                />
-                <TimeSegments
-                  value={toTime}
-                  onChange={(time) => {
-                    setToTime(time);
-                    if (toDay && time) takeTo(at(toDay, time));
-                  }}
-                  layout={timeLayout}
-                  label={label ? `${label} to` : undefined}
-                  disabled={disabled}
-                  invalid={!!error}
-                  onLeave={() => onBlur?.()}
-                />
-              </div>
-            )}
-            <div className="absolute inset-y-0 right-1 flex items-center">
-              <Popover open={open} onOpenChange={setOpen}>
-                <PopoverTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-xs"
-                    aria-label="Select date and time range"
-                    disabled={disabled}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <CalendarIcon />
-                    <span className="sr-only">Select date and time range</span>
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="w-auto overflow-hidden p-0"
-                  align="end"
-                  sideOffset={10}
-                  // Focus goes to the selected day (the calendar's autoFocus), not the first button — the previous-month
-                  // arrow, where a stray Space or Enter would move the month
-                  onOpenAutoFocus={(e) => e.preventDefault()}
-                >
-                  <Calendar
-                    {...calendarProps}
-                    autoFocus
-                    mode="range"
-                    selected={{ from: fromDay, to: toDay }}
-                    captionLayout="label"
-                    numberOfMonths={numberOfMonths}
-                    month={month ?? fromDay}
-                    onMonthChange={setMonth}
-                    startMonth={minDay}
-                    endMonth={maxDay}
-                    disabled={[...(minDay ? [{ before: minDay }] : []), ...(maxDay ? [{ after: maxDay }] : [])]}
-                    onSelect={handleRangeSelect}
-                  />
-                  <ClearFooter
-                    actions={rangeClearActions({
-                      fromClearable,
-                      toClearable,
-                      hasFrom: !!from,
-                      hasTo: !!to,
-                      clearFrom: () => clear(true, false),
-                      clearTo: () => clear(false, true),
-                      clearAll: () => clear(true, true),
-                    })}
-                  />
-                </PopoverContent>
-              </Popover>
-            </div>
-          </div>,
-          locked ? lockedTip(gate) : undefined,
-          disabled,
-          'block w-full',
-        )}
-        {description && !error && <FieldDescription>{description}</FieldDescription>}
-        {error && <FieldError>{error}</FieldError>}
-      </Field>
+        <div className={PICKER_ACTIONS_CLASS}>
+          <PickerPopover
+            open={open}
+            onOpenChange={setOpen}
+            opensFrom="field"
+            trigger={<CalendarButton label="Select date and time range" disabled={disabled} />}
+          >
+            <Calendar
+              {...calendarProps}
+              autoFocus
+              mode="range"
+              selected={{ from: fromDay, to: toDay }}
+              captionLayout="label"
+              numberOfMonths={numberOfMonths}
+              month={month ?? fromDay}
+              onMonthChange={setMonth}
+              startMonth={minDay}
+              endMonth={maxDay}
+              disabled={outsideDays(minDay, maxDay)}
+              onSelect={handleRangeSelect}
+            />
+            <ClearFooter
+              actions={rangeClearActions({
+                fromClearable,
+                toClearable,
+                hasFrom: !!from,
+                hasTo: !!to,
+                clearFrom: () => clear(true, false),
+                clearTo: () => clear(false, true),
+                clearAll: () => clear(true, true),
+              })}
+            />
+          </PickerPopover>
+        </div>
+      </PickerField>
     );
   },
 );

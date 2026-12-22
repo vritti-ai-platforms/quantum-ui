@@ -1,12 +1,10 @@
-import { addDays, format, parse } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import type React from 'react';
 import { useCallback, useRef } from 'react';
 import { cn } from '../../../shadcn/utils';
-import { relativeDayLabel } from '../DateInput/dateParts';
+import { relativeDayLabel, toIsoDay } from '../DateInput/dateParts';
 import { workspaceToday } from '../DateInput/rangePresets';
 import { useDateLocale } from '../DateInput/useDateLocale';
-
-const ISO = 'yyyy-MM-dd';
 
 // Quick picks beneath a calendar — UI only; picking one emits that day's YYYY-MM-DD like any other day
 export const RELATIVE_DAYS = [
@@ -17,9 +15,12 @@ export const RELATIVE_DAYS = [
 
 export type RelativeDay = (typeof RELATIVE_DAYS)[number];
 
+// The day a quick pick stands for right now, from the workspace's today
+const relativeDate = (day: RelativeDay) => addDays(workspaceToday(), day.offset);
+
 // The YYYY-MM-DD a quick pick stands for right now, from the workspace's today
 export function resolveRelative(day: RelativeDay): string {
-  return format(addDays(workspaceToday(), day.offset), ISO);
+  return toIsoDay(relativeDate(day));
 }
 
 // The quick pick a saved preset names, if it is one
@@ -79,8 +80,8 @@ export const RelativeDayStrip: React.FC<RelativeDayStripProps> = ({ label, value
       className="grid grid-cols-3 border-t bg-muted/30"
     >
       {RELATIVE_DAYS.map((day, index) => {
-        const iso = resolveRelative(day);
-        const date = parse(iso, ISO, new Date());
+        const date = relativeDate(day);
+        const iso = toIsoDay(date);
         const isActive = relative?.key === day.key;
         const disabled = isDisabled?.(date) ?? false;
         return (

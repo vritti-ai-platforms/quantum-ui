@@ -11,6 +11,8 @@ import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate'
 type AnchorPreset = 'dropzone' | 'button' | 'avatar' | 'logo';
 
 interface UploadFileBaseProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   anchor?: AnchorPreset | React.ReactNode;
   multiple?: boolean;
   accept?: string;
@@ -61,6 +63,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
   className,
   disabled: disabledProp,
   label,
+  required,
   error,
   placeholder,
   hint,
@@ -293,7 +296,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
     // instead of claiming the whole row and pushing sibling content to the far edge
     <Field data-disabled={disabled} className={cn(isTile && 'w-fit', className)}>
       {label && (
-        <FieldLabel className={cn(locked && 'items-center gap-1.5')}>
+        <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
           {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
           {label}
         </FieldLabel>

@@ -216,7 +216,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
       <Field data-disabled={disabled}>
         {label && (
           <NumberFieldLabelRow {...(isNumberType ? { integer, positive, nonZero } : {})}>
-            <FieldLabel className={cn(locked && 'items-center gap-1.5')}>
+            <FieldLabel required={props.required} className={cn(locked && 'items-center gap-1.5')}>
               {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
               {label}
             </FieldLabel>

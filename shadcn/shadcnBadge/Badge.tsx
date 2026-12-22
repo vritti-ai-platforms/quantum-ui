@@ -106,18 +106,21 @@ function Badge({
   children,
   ...props
 }: BadgeProps) {
-  const Comp = asChild ? Slot : 'span';
+  const badgeProps = {
+    'data-slot': 'badge',
+    'data-variant': variant,
+    className: cn(badgeVariants({ variant, shape, appearance }), className),
+    ...props,
+  };
+
+  // Slot takes exactly one child, so a badge drawn on its child gets no dot beside it
+  if (asChild) return <Slot {...badgeProps}>{children}</Slot>;
 
   return (
-    <Comp
-      data-slot="badge"
-      data-variant={variant}
-      className={cn(badgeVariants({ variant, shape, appearance }), className)}
-      {...props}
-    >
-      {dot && !asChild && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}
+    <span {...badgeProps}>
+      {dot && <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-current" />}
       {children}
-    </Comp>
+    </span>
   );
 }
 

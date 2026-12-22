@@ -310,7 +310,9 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
       <Field data-disabled={isDisabled}>
         {label && (
           <NumberFieldLabelRow integer={wholeOnly} positive={positive} nonZero={nonZero}>
-            <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
+            <FieldLabel required={required} htmlFor={fieldId}>
+              {label}
+            </FieldLabel>
           </NumberFieldLabelRow>
         )}
         <FieldContent>

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { ClipboardList, PackageCheck, PackageOpen, Settings, Truck } from 'lucide-react';
+import { ClipboardList, PackageCheck, PackageOpen, Plus, Settings, Truck } from 'lucide-react';
 import { useState } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import { Button } from '../Button';
 import type { StepProgressMode } from '../StepProgressIndicator';
 import { PageHeader } from './PageHeader';
@@ -30,6 +31,24 @@ export const Basic: Story = {
     description: 'Every order placed across your sites.',
     actions: <Button size="sm">New order</Button>,
   },
+};
+
+// A page with a feature activity: a quiet Activity icon button leads the actions, set off by a divider, so the primary
+// action keeps the trailing edge
+export const WithActivity: Story = {
+  args: {
+    title: 'Units of Measure',
+    description: '3 dimensions',
+    activityTo: 'activity',
+    actions: <Button startAdornment={<Plus className="size-4" />}>Add Dimension</Button>,
+  },
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
 };
 
 // Collapsible stepper (controlled): the toggle sits after the actions; collapsed, the compact row replaces the

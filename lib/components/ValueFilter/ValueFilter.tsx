@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { cn } from '../../../shadcn/utils';
 import type { FilterCondition, FilterOperator, NumberOperator, StringOperator } from '../../types/conditions';
 import { Button } from '../Button';
-import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode } from '../Select/contextAnchor';
+import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode, filterChipClass } from '../Select/contextAnchor';
 
 interface ValueFilterBaseProps {
   name: string;
@@ -145,16 +145,7 @@ export const ValueFilter: React.FC<ValueFilterProps> = ({
           role="combobox"
           aria-controls={popoverId}
           aria-expanded={open}
-          className={cn(
-            isContext
-              ? CONTEXT_ANCHOR_CLASS
-              : 'inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-            !isContext &&
-              (hasValue
-                ? 'border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20'
-                : 'border-input bg-transparent hover:bg-accent hover:text-accent-foreground'),
-            className,
-          )}
+          className={cn(isContext ? CONTEXT_ANCHOR_CLASS : filterChipClass(hasValue), className)}
         >
           {isContext ? (
             <ContextAnchorText loading={loading} label={label} value={valueText} placeholder={placeholder} />

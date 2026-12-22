@@ -70,32 +70,32 @@ const ChartStyle = ({ id, config }: { id: string; config: ChartConfig }) => {
     return null;
   }
 
-  return (
-    <style
-      dangerouslySetInnerHTML={{
-        __html: Object.entries(THEMES)
-          .map(
-            ([theme, prefix]) => `
-${prefix} [data-chart=${id}] {
-${colorConfig
-  .map(([key, itemConfig]) => {
-    const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
-    return color ? `  --color-${key}: ${color};` : null;
-  })
-  .join('\n')}
-}
-`,
-          )
-          .join('\n'),
-      }}
-    />
-  );
+  const css = Object.entries(THEMES)
+    .map(([theme, prefix]) => {
+      const variables = colorConfig
+        .map(([key, itemConfig]) => {
+          const color = itemConfig.theme?.[theme as keyof typeof itemConfig.theme] || itemConfig.color;
+          return color ? `  --color-${key}: ${color};` : null;
+        })
+        .join('\n');
+      return `${prefix} [data-chart=${id}] {\n${variables}\n}`;
+    })
+    .join('\n');
+
+  // The chart's colours as CSS variables, written as the style element's text
+  return <style>{css}</style>;
 };
 
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type PayloadItem = any;
+type PayloadItem = {
+  dataKey?: string | number;
+  name?: string;
+  value?: number | string;
+  color?: string;
+  type?: string;
+  payload?: Record<string, unknown> & { fill?: string };
+};
 
 interface ChartTooltipContentProps extends React.ComponentProps<'div'> {
   active?: boolean;
@@ -243,8 +243,12 @@ function ChartTooltipContent({
 
 const ChartLegend = RechartsPrimitive.Legend;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type LegendPayloadItem = any;
+type LegendPayloadItem = {
+  dataKey?: string | number;
+  value?: string;
+  color?: string;
+  type?: string;
+};
 
 interface ChartLegendContentProps extends React.ComponentProps<'div'> {
   payload?: LegendPayloadItem[];

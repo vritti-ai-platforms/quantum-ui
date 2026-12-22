@@ -4,11 +4,11 @@ import { AreaChart } from '../lib/components/AreaChart';
 import { BarChart } from '../lib/components/BarChart';
 import { Button } from '../lib/components/Button';
 import { useChart } from '../lib/components/Chart';
-import { DatePicker } from '../lib/components/DatePicker';
-import { DateRangePicker, type DateRangeValue } from '../lib/components/DateRangePicker';
-import { DateTimePicker } from '../lib/components/DateTimePicker';
-import type { DateTimeRange } from '../lib/components/DateTimeRangePicker';
-import { DateTimeRangePicker } from '../lib/components/DateTimeRangePicker';
+import { ConfirmHost } from '../lib/components/ConfirmHost';
+import { DatePicker } from '../lib/components/Date';
+import { DateRangePicker, type DateRangeValue } from '../lib/components/DateRange';
+import { DateTimePicker } from '../lib/components/DateTime';
+import { type DateTimeRange, DateTimeRangePicker } from '../lib/components/DateTimeRange';
 import { Form } from '../lib/components/Form/Form';
 import { LineChart } from '../lib/components/LineChart';
 import { PieChart } from '../lib/components/PieChart';
@@ -17,7 +17,6 @@ import { RadialChart } from '../lib/components/RadialChart';
 import { SelectFilter } from '../lib/components/Select/SelectFilter';
 import type { FilterResult } from '../lib/components/Select/types';
 import { ThemeToggle } from '../lib/components/ThemeToggle';
-import { ConfirmProvider } from '../lib/context/ConfirmContext';
 import { useConfirm } from '../lib/hooks/useConfirm';
 
 const Section = ({
@@ -122,7 +121,7 @@ const DatePickerSection = () => {
           label="Appointment Date"
           placeholder="Select date"
           value={standaloneValue}
-          onValueChange={setStandaloneValue}
+          onValueChange={(value) => setStandaloneValue(value === null ? undefined : value)}
         />
         {standaloneValue && <pre className="rounded-md bg-muted p-3 text-xs">{standaloneValue}</pre>}
       </div>
@@ -415,7 +414,8 @@ const ChartsSection = () => {
 // ─── APP ───
 export const App = () => {
   return (
-    <ConfirmProvider>
+    <>
+      <ConfirmHost />
       <div className="min-h-screen bg-background text-foreground">
         <div className="sticky top-0 z-10 flex justify-end border-b border-border bg-background px-6 py-2">
           <ThemeToggle />
@@ -465,6 +465,6 @@ export const App = () => {
           </Section>
         </div>
       </div>
-    </ConfirmProvider>
+    </>
   );
 };

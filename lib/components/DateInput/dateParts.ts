@@ -10,6 +10,7 @@ import {
   startOfDay,
   startOfMonth,
 } from 'date-fns';
+import type { Matcher } from 'react-day-picker';
 
 export type DateParts = { day: string; month: string; year: string };
 export type DateSegment = keyof DateParts;
@@ -17,6 +18,9 @@ export type TimePeriod = 'am' | 'pm';
 export type TimeParts = { hour: string; minute: string; period: TimePeriod };
 export type TimeSegment = 'hour' | 'minute' | 'period';
 export type TextDirection = 'ltr' | 'rtl';
+
+export const ISO_DAY = 'yyyy-MM-dd';
+const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const DATE_SEGMENT_LENGTHS: Record<DateSegment, number> = { day: 2, month: 2, year: 4 };
 export const TIME_DIGIT_LENGTH = 2;
@@ -57,10 +61,18 @@ export function typedDigits(value: string, max: number): string {
 // The date the parts spell, once all three are complete and real (no 31 April)
 export function parseDateParts({ day, month, year }: DateParts): Date | undefined {
   if (day.length !== 2 || month.length !== 2 || year.length !== 4) return undefined;
-  const iso = `${year}-${month}-${day}`;
-  const date = parse(iso, 'yyyy-MM-dd', new Date());
-  return isValid(date) && format(date, 'yyyy-MM-dd') === iso ? date : undefined;
+  return parseIsoDay(`${year}-${month}-${day}`);
 }
+
+// A yyyy-MM-dd day as a local midnight, ignoring anything else and days that don't exist (no 31 April)
+export function parseIsoDay(value: unknown): Date | undefined {
+  if (typeof value !== 'string' || !ISO_DAY_PATTERN.test(value)) return undefined;
+  const date = parse(value, ISO_DAY, new Date());
+  return isValid(date) && format(date, ISO_DAY) === value ? date : undefined;
+}
+
+// Writes a day as yyyy-MM-dd
+export const toIsoDay = (date: Date) => format(date, ISO_DAY);
 
 // The last day of the parts' month, reading the visible month for whatever is not typed yet
 export function maxDayForParts(parts: DateParts, fallbackMonth: Date): number {
@@ -114,12 +126,22 @@ export function typeDatePart(
   return { ...parts, day, month: typed };
 }
 
+// Whether a day is within the bounds, either open
 export const isWithinDays = (date: Date, minDay?: Date, maxDay?: Date) =>
   (!minDay || !isBefore(startOfDay(date), startOfDay(minDay))) &&
   (!maxDay || !isAfter(startOfDay(date), startOfDay(maxDay)));
 
+// Keeps a day only while it is within the bounds
 export const coerceWithinDays = (date: Date | undefined, minDay?: Date, maxDay?: Date) =>
   date && isWithinDays(date, minDay, maxDay) ? date : undefined;
+
+// Lists the calendar matchers disabling the caller's own days and every day outside the bounds, or none at all
+export function outsideDays(minDay?: Date, maxDay?: Date, own?: Matcher | Matcher[]): Matcher[] | undefined {
+  const matchers = own === undefined ? [] : Array.isArray(own) ? [...own] : [own];
+  if (minDay) matchers.push({ before: minDay });
+  if (maxDay) matchers.push({ after: maxDay });
+  return matchers.length > 0 ? matchers : undefined;
+}
 
 // Keeps a calendar's month inside the months that hold pickable days
 export function clampMonth(month: Date, minDay?: Date, maxDay?: Date): Date {

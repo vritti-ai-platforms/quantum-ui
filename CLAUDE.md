@@ -469,6 +469,20 @@ The DropdownMenu tracks `activeDialogId` internally and renders all dialog-type 
   holds the value's place with a pulsing bar. A new context-capable filter must accept `loading` and pass it to
   `ContextAnchorText`. `DataTable` injects `loading` into its bound context-bar filters (via `bindFilters`) until the
   stored state is shown (`meta.isLoaded`).
+- **Fields and filters come in pairs, one folder and one subpath per pair**: `Select/` (`Select` / `SelectFilter`),
+  `Date/` (`DatePicker` / `DateFilter`), `DateRange/` (`DateRangePicker` / `DateRangeFilter`), `DateTime/`
+  (`DateTimePicker` / `DateTimeFilter`), `DateTimeRange/` (`DateTimeRangePicker`), `Switch/`, `CurrencyField/`, plus
+  `ValueFilter`. Import both from the pair's subpath (`@vritti/quantum-ui/DateTime`). The field (a form input) returns
+  its plain value; the filter returns a `FilterCondition` (`{ field, operator, value }`) and takes `mode="filter"` (a
+  chip) or `mode="context"` (a context-bar selector). A toolbar or context-bar control is always the filter — never a
+  field given a hand-styled trigger.
+- **Filter chips share one look**: `filterChipClass(held)` / `CONTEXT_ANCHOR_CLASS` / `ContextAnchorText` from
+  `Select/contextAnchor.tsx` — never copy the chip classes into a new filter.
+- **Date pickers share `DateInput/`**: `PickerField` (label, lock, disabled tip, description/error), `PickerDisplayInput`
+  (the read-only `disableInput` field), `PickerPopover` + `CalendarButton`, `ClearFooter`, `DateFilterTrigger` (every
+  date filter's chip / context trigger with its inline ✕), and `dateParts` (`parseIsoDay`, `toIsoDay`, `outsideDays`,
+  `isWithinDays`, `clampMonth`). A new date control is built from these. `DateTimeFilter` is `DateTimePicker` with an
+  `anchor` (ISO instant; `operator`, `defaultTime`, `timeZone`, `formatValue` for the chip's text).
 - **`SelectFilter`** sets `loading` itself in context mode while it resolves the held value's label
   (`useSelect().resolving`) or picks its first option. **`selectFirst`** (single select) picks the first enabled
   option whenever nothing is selected, and waits while `loading` is set, so it never replaces a saved value on its way.

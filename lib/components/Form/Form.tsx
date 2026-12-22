@@ -12,17 +12,19 @@ import {
   type UseFormReturn,
 } from 'react-hook-form';
 import type { Country } from 'react-phone-number-input';
+import type { ZodType } from 'zod';
 import { cn } from '../../../shadcn/utils';
 import { axios } from '../../utils/axios';
 import { type FieldMapping, mapApiErrorsToForm } from '../../utils/formHelpers';
+import { isRequiredField, schemaOfResolver } from '../../utils/zodSchema';
 import { Alert } from '../Alert';
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
 import { CheckboxGroup } from '../CheckboxGroup';
-import { DatePicker } from '../DatePicker';
-import { DateRangePicker } from '../DateRangePicker';
-import { DateTimePicker } from '../DateTimePicker';
-import { DateTimeRangePicker } from '../DateTimeRangePicker';
+import { DatePicker } from '../Date';
+import { DateRangePicker } from '../DateRange';
+import { DateTimePicker } from '../DateTime';
+import { DateTimeRangePicker } from '../DateTimeRange';
 import { PhoneField } from '../PhoneField';
 import { RadioGroup } from '../RadioGroup';
 import { Switch } from '../Switch';
@@ -35,6 +37,7 @@ export { Controller } from 'react-hook-form';
 // The props processChildren reads off a child; the rest pass through to the clone untouched
 interface FormChildProps {
   name?: unknown;
+  required?: boolean;
   permission?: string;
   'data-cancel'?: unknown;
   type?: unknown;
@@ -63,6 +66,7 @@ function processChildren<
 >(
   children: React.ReactNode,
   control: ControllerProps<TFieldValues, FieldPath<TFieldValues>, TTransformedValues>['control'],
+  isRequired: (name: string) => boolean,
   isSubmitting: boolean,
   setValue: UseFormReturn<TFieldValues, _TContext, TTransformedValues>['setValue'],
   onCancel?: () => void,
@@ -100,6 +104,7 @@ function processChildren<
                 const error = fromState.error ?? toState.error;
                 return cloneElement(child, {
                   ...childProps,
+                  required: childProps.required ?? isRequired(fromName),
                   value: { from: from.value ?? undefined, to: to.value ?? undefined },
                   onValueChange: (range?: { from?: string; to?: string }) => {
                     from.onChange(range?.from ?? null);
@@ -188,6 +193,7 @@ function processChildren<
             if ((child.type as { takesNestedErrors?: boolean }).takesNestedErrors) {
               return cloneElement(child, {
                 ...childProps,
+                required: childProps.required ?? isRequired(name),
                 ...withOwnChange(field, childProps.onChange),
                 error: fieldState.error?.message,
                 errors: fieldState.error,
@@ -197,6 +203,7 @@ function processChildren<
 
             return cloneElement(child, {
               ...childProps,
+              required: childProps.required ?? isRequired(name),
               ...fieldProps,
               error: fieldState.error?.message || (fieldState.error ? 'Invalid' : undefined),
               name: undefined, // Remove name to avoid passing it to the underlying input
@@ -234,14 +241,14 @@ function processChildren<
 
     // Handle React Fragments - process their children directly
     if (isFragment) {
-      return processChildren(childProps.children, control, isSubmitting, setValue, onCancel, reset);
+      return processChildren(childProps.children, control, isRequired, isSubmitting, setValue, onCancel, reset);
     }
 
     // Recurse into children for container elements (divs, FieldGroups, etc.)
     if (childProps.children != null) {
       return cloneElement(child, {
         ...childProps,
-        children: processChildren(childProps.children, control, isSubmitting, setValue, onCancel, reset),
+        children: processChildren(childProps.children, control, isRequired, isSubmitting, setValue, onCancel, reset),
       });
     }
 
@@ -283,6 +290,10 @@ export interface FormProps<
   resetOnSuccess?: boolean;
 
   onCancel?: () => void;
+
+  // The schema the form's fields are marked required from, for a form whose resolver is not zodResolver(schema) itself
+  // (one built anew on each validation); otherwise the resolver's schema is read
+  schema?: ZodType;
 }
 
 // Smart Form component that automatically wraps children with Controller
@@ -307,6 +318,7 @@ export function Form<
   transformSubmit,
   resetOnSuccess,
   onCancel,
+  schema,
   className,
   ...props
 }: FormProps<TFieldValues, TContext, TTransformedValues, TMutationData, TMutationError, TMutationVariables>) {
@@ -351,7 +363,20 @@ export function Form<
   const handleSubmit = form.handleSubmit(wrappedOnSubmit as SubmitHandler<TTransformedValues>);
 
   // Process children recursively to automatically wrap with Controller
-  const processedChildren = processChildren(children, form.control, isSubmitting, form.setValue, onCancel, form.reset);
+  // A field is required when the form's schema (for a union, the option its current values pick) rejects every empty
+  // value for it; an explicit `required` wins
+  const requiredSchema = schema ?? schemaOfResolver(form.control._options.resolver);
+  const isRequired = (name: string) =>
+    requiredSchema ? isRequiredField(requiredSchema, name, form.getValues()) : false;
+  const processedChildren = processChildren(
+    children,
+    form.control,
+    isRequired,
+    isSubmitting,
+    form.setValue,
+    onCancel,
+    form.reset,
+  );
 
   const childArray = Children.toArray(processedChildren);
   const actionsIndex = childArray.findIndex(
@@ -385,6 +410,7 @@ export function Form<
   return (
     <FormProvider {...form}>
       <form
+        noValidate
         onSubmit={handleSubmit}
         className={cn(hasActions ? 'flex min-h-0 flex-1 flex-col' : 'space-y-4', className)}
         {...props}

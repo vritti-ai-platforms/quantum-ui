@@ -21,6 +21,8 @@ export interface RadioOption {
 }
 
 export interface RadioGroupProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   options: RadioOption[];
   value?: string;
   onValueChange?: (value: string) => void;
@@ -46,6 +48,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
       onValueChange,
       defaultValue,
       label,
+      required,
       description,
       error,
       orientation = 'vertical',
@@ -139,7 +142,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
     return (
       <FieldSet data-invalid={hasError || undefined} className={className}>
         {label && (
-          <FieldLegend variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
+          <FieldLegend required={required} variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLegend>
@@ -147,6 +150,7 @@ export const RadioGroup = React.forwardRef<HTMLDivElement, RadioGroupProps>(
         {description && !error && <FieldDescription>{description}</FieldDescription>}
         {withDisabledTip(
           <ShadcnRadioGroup
+            aria-required={required}
             ref={ref}
             value={value}
             onValueChange={onValueChange}

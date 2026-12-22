@@ -32,7 +32,7 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel required={props.required} htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLabel>

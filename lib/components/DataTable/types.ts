@@ -7,7 +7,9 @@ export type { ColumnDef } from '@tanstack/react-table';
 
 declare module '@tanstack/react-table' {
   interface ColumnMeta<TData extends RowData, TValue> {
-    grow?: boolean;
+    // Takes a share of the width the fixed columns leave instead of a fixed width: `true` an equal share, a number a share
+    // by weight among the growing columns (7 and 3 split it 7:3); its size is then the least it shrinks to
+    grow?: boolean | number;
     // The cell's content fills it edge to edge: no density padding and no centring wrapper, for cells that draw across
     // their whole width (a timeline, an inline bar) and line up with a header filling its cell the same way
     flush?: boolean;

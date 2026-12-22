@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import React from 'react';
 import { useForm } from 'react-hook-form';
+import { MemoryRouter } from 'react-router-dom';
 import { Button } from '../Button';
 import { Form } from '../Form/Form';
 import { DateTimePicker } from './DateTimePicker';
@@ -12,6 +13,13 @@ const meta: Meta<typeof DateTimePicker> = {
     layout: 'centered',
   },
   tags: ['autodocs'],
+  decorators: [
+    (Story) => (
+      <MemoryRouter>
+        <Story />
+      </MemoryRouter>
+    ),
+  ],
   argTypes: {
     value: {
       control: 'text',

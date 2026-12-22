@@ -21,7 +21,8 @@ import {
   SingleSelectSearch,
 } from '../../../../../shadcn/shadcnSingleSelect';
 import { cn } from '../../../../../shadcn/utils';
-import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode } from '../../contextAnchor';
+import { withDisabledTip } from '../../../../utils/disabledTip';
+import { CONTEXT_ANCHOR_CLASS, ContextAnchorText, type FilterMode, filterChipClass } from '../../contextAnchor';
 import { useSingleSelect } from '../../hooks/useSingleSelect';
 import type { AnySelectOption, AsyncSelectState, SelectGroup, SelectValue } from '../../types';
 import type { SingleSelectOptionRenderProps } from './SingleSelect';
@@ -49,6 +50,8 @@ export interface SingleSelectFilterProps<TOption extends AnySelectOption = AnySe
   onBlur?: () => void;
   name: string;
   disabled?: boolean;
+  /** Why the filter is disabled, shown on hover while `disabled` */
+  disabledTip?: string;
   required?: boolean;
   className?: string;
   id?: string;
@@ -86,6 +89,7 @@ export const SingleSelectFilter = forwardRef(
       onBlur,
       name,
       disabled = false,
+      disabledTip,
       required,
       className,
       id,
@@ -228,84 +232,82 @@ export const SingleSelectFilter = forwardRef(
 
     return (
       <>
-        <SingleSelectRoot open={state.open} onOpenChange={handleOpenChange} disabled={disabled}>
-          <PopoverTrigger asChild>
-            <button
-              ref={ref}
-              id={id}
-              type="button"
-              role="combobox"
-              aria-expanded={state.open}
-              aria-haspopup="listbox"
-              aria-controls={state.listboxId}
-              aria-required={required}
-              disabled={disabled}
-              onBlur={onBlur}
-              className={cn(
-                isContext
-                  ? CONTEXT_ANCHOR_CLASS
-                  : 'inline-flex h-8 items-center gap-2 rounded-lg border px-3 text-sm whitespace-nowrap shadow-xs outline-none transition-colors disabled:cursor-not-allowed disabled:opacity-50',
-                !isContext &&
-                  (state.selectedOption
-                    ? 'border-primary/40 bg-primary/10 text-primary-ink hover:bg-primary/15 dark:bg-primary/15 dark:hover:bg-primary/20'
-                    : 'border-input bg-transparent hover:bg-accent hover:text-accent-foreground'),
-                className,
-              )}
-            >
-              {isContext ? (
-                <ContextAnchorText loading={loading} label={label} value={selectedLabel} placeholder={placeholder} />
-              ) : (
-                <span className="truncate">{triggerText}</span>
-              )}
-              {state.selectedOption && clearable ? (
-                <X className="size-3.5 shrink-0 opacity-70 hover:opacity-100" onClick={handleInlineClear} />
-              ) : (
-                <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
-              )}
-            </button>
-          </PopoverTrigger>
-
-          <SingleSelectContent className="min-w-[250px]">
-            {label && (
-              <div className="flex items-center gap-1.5 border-b bg-muted/30 px-3 h-[42px] shrink-0">
-                <span className="text-sm text-muted-foreground">{label}</span>
-                {!isContext && (
-                  <RadixSelect value={operator} onValueChange={handleOperatorChange}>
-                    <RadixSelectTrigger className="h-auto w-auto gap-1 rounded-none border-0 !bg-transparent p-0 shadow-none text-sm font-medium text-foreground hover:!bg-transparent focus-visible:ring-0 data-[state=open]:!bg-transparent">
-                      <RadixSelectValue />
-                    </RadixSelectTrigger>
-                    <RadixSelectContent>
-                      {operators.map((op) => (
-                        <RadixSelectItem key={op.value} value={op.value}>
-                          {op.label}
-                        </RadixSelectItem>
-                      ))}
-                    </RadixSelectContent>
-                  </RadixSelect>
+        {withDisabledTip(
+          <SingleSelectRoot open={state.open} onOpenChange={handleOpenChange} disabled={disabled}>
+            <PopoverTrigger asChild>
+              <button
+                ref={ref}
+                id={id}
+                type="button"
+                role="combobox"
+                aria-expanded={state.open}
+                aria-haspopup="listbox"
+                aria-controls={state.listboxId}
+                aria-required={required}
+                disabled={disabled}
+                onBlur={onBlur}
+                className={cn(
+                  isContext ? CONTEXT_ANCHOR_CLASS : filterChipClass(state.selectedOption !== undefined),
+                  className,
                 )}
-              </div>
-            )}
-            <SingleSelectSearch
-              value={searchValue}
-              onValueChange={setSearchValue}
-              placeholder={searchPlaceholder}
-              searching={asyncState?.searching}
-            />
+              >
+                {isContext ? (
+                  <ContextAnchorText loading={loading} label={label} value={selectedLabel} placeholder={placeholder} />
+                ) : (
+                  <span className="truncate">{triggerText}</span>
+                )}
+                {state.selectedOption && clearable ? (
+                  <X className="size-3.5 shrink-0 opacity-70 hover:opacity-100" onClick={handleInlineClear} />
+                ) : (
+                  <ChevronDownIcon className="size-4 shrink-0 opacity-50" />
+                )}
+              </button>
+            </PopoverTrigger>
 
-            <SingleSelectList id={state.listboxId} aria-busy={asyncState?.searching || undefined}>
-              {renderOptions()}
-              {asyncState?.hasMore && <div ref={asyncState.sentinelRef} className="h-1" />}
-              {asyncState?.loadingMore && (
-                <div className="flex items-center justify-center gap-2 py-2">
-                  <Loader2 className="size-3 animate-spin text-muted-foreground" />
-                  <span className="text-xs text-muted-foreground">Loading more...</span>
+            <SingleSelectContent className="min-w-[250px]">
+              {label && (
+                <div className="flex items-center gap-1.5 border-b bg-muted/30 px-3 h-[42px] shrink-0">
+                  <span className="text-sm text-muted-foreground">{label}</span>
+                  {!isContext && (
+                    <RadixSelect value={operator} onValueChange={handleOperatorChange}>
+                      <RadixSelectTrigger className="h-auto w-auto gap-1 rounded-none border-0 !bg-transparent p-0 shadow-none text-sm font-medium text-foreground hover:!bg-transparent focus-visible:ring-0 data-[state=open]:!bg-transparent">
+                        <RadixSelectValue />
+                      </RadixSelectTrigger>
+                      <RadixSelectContent>
+                        {operators.map((op) => (
+                          <RadixSelectItem key={op.value} value={op.value}>
+                            {op.label}
+                          </RadixSelectItem>
+                        ))}
+                      </RadixSelectContent>
+                    </RadixSelect>
+                  )}
                 </div>
               )}
-            </SingleSelectList>
+              <SingleSelectSearch
+                value={searchValue}
+                onValueChange={setSearchValue}
+                placeholder={searchPlaceholder}
+                searching={asyncState?.searching}
+              />
 
-            {clearable && <SingleSelectClear onClear={handleClearSelection} disabled={!state.selectedValue} />}
-          </SingleSelectContent>
-        </SingleSelectRoot>
+              <SingleSelectList id={state.listboxId} aria-busy={asyncState?.searching || undefined}>
+                {renderOptions()}
+                {asyncState?.hasMore && <div ref={asyncState.sentinelRef} className="h-1" />}
+                {asyncState?.loadingMore && (
+                  <div className="flex items-center justify-center gap-2 py-2">
+                    <Loader2 className="size-3 animate-spin text-muted-foreground" />
+                    <span className="text-xs text-muted-foreground">Loading more...</span>
+                  </div>
+                )}
+              </SingleSelectList>
+
+              {clearable && <SingleSelectClear onClear={handleClearSelection} disabled={!state.selectedValue} />}
+            </SingleSelectContent>
+          </SingleSelectRoot>,
+          disabledTip,
+          disabled,
+        )}
 
         {name && state.selectedValue && <input type="hidden" name={name} value={String(state.selectedValue)} />}
       </>

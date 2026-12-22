@@ -6,6 +6,8 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import { lockedTip, PermissionLockIcon, usePermission } from '../PermissionGate';
 
 export interface TokenInputProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   name?: string;
   value?: string[];
   onChange?: (value: string[]) => void;
@@ -28,6 +30,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
       onChange,
       onBlur,
       label,
+      required,
       description,
       placeholder = 'value',
       error,
@@ -111,7 +114,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLabel>
@@ -173,6 +176,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
                 name={name}
                 value={draft}
                 disabled={disabled}
+                aria-required={required}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={handleKeyDown}
                 onBlur={() => {

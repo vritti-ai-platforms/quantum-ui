@@ -20,6 +20,8 @@ import { TextField } from '../TextField';
 export type AddressFieldErrors = Partial<Record<AddressPart | 'countryCode', { message?: string }>>;
 
 export interface AddressFieldProps {
+  // Marks the field as needing a value: a marker on its label and aria-required on its control
+  required?: boolean;
   name?: string;
 
   value?: AddressInput;
@@ -94,6 +96,7 @@ export const AddressField = Object.assign(
         onBlur,
         countryCode: fixedCountryCode,
         label,
+        required,
         description,
         error,
         errors,
@@ -177,7 +180,7 @@ export const AddressField = Object.assign(
       return (
         <FieldSet data-invalid={hasError || undefined} className={className}>
           {label && (
-            <FieldLegend variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
+            <FieldLegend required={required} variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
               {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
               {label}
             </FieldLegend>

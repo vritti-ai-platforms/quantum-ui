@@ -64,10 +64,9 @@ export const OTPField = React.forwardRef<HTMLInputElement, OTPFieldProps>(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel required={required} htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
-            {required && <span className="text-destructive-ink ml-1">*</span>}
           </FieldLabel>
         )}
 

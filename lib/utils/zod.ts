@@ -1,12 +1,18 @@
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver as baseZodResolver } from '@hookform/resolvers/zod';
 import { type Address, type AddressInput, checkAddress, isAddressEmpty } from '@vritti/country-rules/address';
 import { isValidPhoneNumber } from 'react-phone-number-input';
 import { z } from 'zod';
 import { type CurrencyCode, isCurrencyCode } from './currencyCode';
+import { isRequiredField, RESOLVER_SCHEMA, schemaOfResolver } from './zodSchema';
 
 // Re-export zod + the @hookform/resolvers/zod adapter so apps consume one bundled, version-locked copy.
 export * from 'zod';
-export { zodResolver };
+
+// @hookform/resolvers' zodResolver that also keeps the schema it validates with, for the Form to mark required fields
+export const zodResolver = ((...args: Parameters<typeof baseZodResolver>) =>
+  Object.assign(baseZodResolver(...args), { [RESOLVER_SCHEMA]: args[0] })) as unknown as typeof baseZodResolver;
+
+export { isRequiredField, schemaOfResolver };
 
 export interface NumericFieldOptions {
   required?: string;

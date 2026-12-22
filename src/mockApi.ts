@@ -3,7 +3,7 @@
  * Simulates real API behavior with delays, pagination, search, and filtering
  */
 
-import type { AxiosInstance, AxiosRequestConfig } from 'axios';
+import type { AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios';
 import axios from 'axios';
 import { mockCountries, mockDepartments, mockUsers } from './mockData';
 
@@ -39,8 +39,8 @@ const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Transform raw database objects to Option format
  * Uses dbValueProps and dbLabelProps to map fields to Option interface
  */
-function transformToOptions(
-  items: any[],
+function transformToOptions<TItem extends object>(
+  items: TItem[],
   dbValueProps?: ApiParams['dbValueProps'],
   dbLabelProps?: ApiParams['dbLabelProps'],
 ) {
@@ -48,10 +48,11 @@ function transformToOptions(
   const labelKey = dbLabelProps?.labelKey || 'name';
   const subLabelKey = dbLabelProps?.subLabelKey;
 
+  const read = (item: TItem, key: string) => (item as Record<string, unknown>)[key];
   return items.map((item) => ({
-    label: item[labelKey],
-    value: item[valueKey],
-    subLabel: subLabelKey ? item[subLabelKey] : undefined,
+    label: read(item, labelKey),
+    value: read(item, valueKey),
+    subLabel: subLabelKey ? read(item, subLabelKey) : undefined,
   }));
 }
 
@@ -169,7 +170,7 @@ export const createMockAxios = (): AxiosInstance => {
   const mockAxios = axios.create();
 
   // Override the adapter to intercept all requests
-  mockAxios.defaults.adapter = async (config: AxiosRequestConfig) => {
+  mockAxios.defaults.adapter = async (config: InternalAxiosRequestConfig): Promise<AxiosResponse> => {
     const url = config.url || '';
     const params = config.params || {};
 
