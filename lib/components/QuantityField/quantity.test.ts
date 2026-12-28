@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   breakDownQty,
+  entryDecimals,
   entryUnits,
+  fitsEntry,
   fromPrimaryQty,
   partsOfQty,
   type QuantityUnit,
@@ -13,16 +15,39 @@ import {
   toPrimaryQty,
 } from './quantity';
 
-const tablet: QuantityUnit = { id: 'tab', name: 'Tablet', symbol: 'tab', primaryUomQty: 1, uomQty: 1 };
-const strip: QuantityUnit = { id: 'strip', name: 'Strip', symbol: 'strip', primaryUomQty: 10, uomQty: 1 };
-const box: QuantityUnit = { id: 'box', name: 'Box', symbol: 'box', primaryUomQty: 100, uomQty: 1 };
-const pack: QuantityUnit = { id: 'pack', name: 'Pack', symbol: 'pack', primaryUomQty: 5, uomQty: 2 };
+const tablet: QuantityUnit = { id: 'tab', name: 'Tablet', symbol: 'tab', primaryUomQty: 1, uomQty: 1, decimals: 0 };
+const strip: QuantityUnit = { id: 'strip', name: 'Strip', symbol: 'strip', primaryUomQty: 10, uomQty: 1, decimals: 0 };
+const box: QuantityUnit = { id: 'box', name: 'Box', symbol: 'box', primaryUomQty: 100, uomQty: 1, decimals: 0 };
+const pack: QuantityUnit = { id: 'pack', name: 'Pack', symbol: 'pack', primaryUomQty: 5, uomQty: 2, decimals: 0 };
 const units = [tablet, strip, box];
 const format = (value: number) => value.toLocaleString('en-US');
-const pouch: QuantityUnit = { id: 'pouch', name: 'Pouch', symbol: 'pouch', primaryUomQty: 15, uomQty: 1 };
-const ml: QuantityUnit = { id: 'ml', name: 'Millilitre', symbol: 'ml', primaryUomQty: 1, uomQty: 1, isPack: false };
-const litre: QuantityUnit = { id: 'l', name: 'Litre', symbol: 'L', primaryUomQty: 1000, uomQty: 1, isPack: false };
-const bottle: QuantityUnit = { id: 'bottle', name: 'Bottle', symbol: 'bottle', primaryUomQty: 100, uomQty: 1 };
+const pouch: QuantityUnit = { id: 'pouch', name: 'Pouch', symbol: 'pouch', primaryUomQty: 15, uomQty: 1, decimals: 0 };
+const ml: QuantityUnit = {
+  id: 'ml',
+  name: 'Millilitre',
+  symbol: 'ml',
+  primaryUomQty: 1,
+  uomQty: 1,
+  decimals: 3,
+  isPack: false,
+};
+const litre: QuantityUnit = {
+  id: 'l',
+  name: 'Litre',
+  symbol: 'L',
+  primaryUomQty: 1000,
+  uomQty: 1,
+  decimals: 3,
+  isPack: false,
+};
+const bottle: QuantityUnit = {
+  id: 'bottle',
+  name: 'Bottle',
+  symbol: 'bottle',
+  primaryUomQty: 100,
+  uomQty: 1,
+  decimals: 0,
+};
 const read = (qty: number, anchor: string, list = units, cascade = true, primary = 'tab') =>
   breakDownQty(qty, list, anchor, primary, cascade).map((piece) => `${piece.amount.toFixed()} ${piece.unit.symbol}`);
 
@@ -183,5 +208,28 @@ describe('resolveQuantityMessage', () => {
 
   it('leaves a message without placeholders as it is', () => {
     assert.equal(resolveQuantityMessage('Required', strip, tablet, format), 'Required');
+  });
+});
+
+describe('entryDecimals', () => {
+  it('takes the unit own decimals, and none for a pack whatever it says', () => {
+    assert.equal(entryDecimals(litre, 'ml'), 3);
+    assert.equal(entryDecimals({ ...bottle, decimals: 2 }, 'ml'), 0);
+    assert.equal(entryDecimals(tablet, 'tab'), 0);
+  });
+
+  it('stops a digit past the decimals', () => {
+    assert.equal(fitsEntry('1.', 1), true);
+    assert.equal(fitsEntry('1.5', 1), true);
+    assert.equal(fitsEntry('1.25', 1), false);
+    assert.equal(fitsEntry('1.', 0), false);
+    assert.equal(fitsEntry('.125', 3), true);
+  });
+
+  it('lets digits be taken off an amount already past the decimals, never added', () => {
+    assert.equal(fitsEntry('1.23', 1, '1.234'), true);
+    assert.equal(fitsEntry('1.', 0, '1.5'), true);
+    assert.equal(fitsEntry('1.2345', 1, '1.234'), false);
+    assert.equal(fitsEntry('1.235', 1, '1.234'), false);
   });
 });

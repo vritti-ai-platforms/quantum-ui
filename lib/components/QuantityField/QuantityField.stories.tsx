@@ -4,9 +4,9 @@ import { QuantityField } from './QuantityField';
 import type { QuantityUnit } from './quantity';
 
 const units: QuantityUnit[] = [
-  { id: 'tab', name: 'Tablet', symbol: 'tab', primaryUomQty: 1, uomQty: 1 },
-  { id: 'strip', name: 'Strip of 10', symbol: 'strip', primaryUomQty: 10, uomQty: 1 },
-  { id: 'box', name: 'Box of 100', symbol: 'box', primaryUomQty: 100, uomQty: 1 },
+  { id: 'tab', name: 'Tablet', symbol: 'tab', primaryUomQty: 1, uomQty: 1, decimals: 0 },
+  { id: 'strip', name: 'Strip of 10', symbol: 'strip', primaryUomQty: 10, uomQty: 1, decimals: 0 },
+  { id: 'box', name: 'Box of 100', symbol: 'box', primaryUomQty: 100, uomQty: 1, decimals: 0 },
 ];
 
 const meta: Meta<typeof QuantityField> = {
@@ -61,13 +61,12 @@ export const SingleUnit: Story = { args: { units: [units[0]], defaultUnitId: 'ta
 export const DecimalPrimary: Story = {
   args: {
     units: [
-      { id: 'ml', name: 'Millilitre', symbol: 'ml', primaryUomQty: 1, uomQty: 1, isPack: false },
-      { id: 'l', name: 'Litre', symbol: 'L', primaryUomQty: 1000, uomQty: 1, isPack: false },
-      { id: 'bottle', name: 'Bottle of 100 ml', symbol: 'bottle', primaryUomQty: 100, uomQty: 1 },
+      { id: 'ml', name: 'Millilitre', symbol: 'ml', primaryUomQty: 1, uomQty: 1, decimals: 3, isPack: false },
+      { id: 'l', name: 'Litre', symbol: 'L', primaryUomQty: 1000, uomQty: 1, decimals: 3, isPack: false },
+      { id: 'bottle', name: 'Bottle of 100 ml', symbol: 'bottle', primaryUomQty: 100, uomQty: 1, decimals: 0 },
     ],
     primaryUnitId: 'ml',
     defaultUnitId: 'bottle',
-    allowDecimal: true,
     value: 250.5,
   },
 };

@@ -3,6 +3,8 @@ import { type Address, type AddressInput, checkAddress, isAddressEmpty } from '@
 import { isValidPhoneNumber } from 'react-phone-number-input';
 import { z } from 'zod';
 import { type CurrencyCode, isCurrencyCode } from './currencyCode';
+import Decimal from './decimal';
+import { pluralize } from './pluralize';
 import { isRequiredField, RESOLVER_SCHEMA, schemaOfResolver } from './zodSchema';
 
 // Re-export zod + the @hookform/resolvers/zod adapter so apps consume one bundled, version-locked copy.
@@ -19,6 +21,8 @@ export interface NumericFieldOptions {
   nullable?: boolean;
   integer?: boolean;
   integerMessage?: string;
+  // The most decimals the value may have; 0 takes whole numbers only
+  decimals?: number;
   nonZero?: boolean;
   nonZeroMessage?: string;
   positive?: boolean;
@@ -29,6 +33,16 @@ export interface NumericFieldOptions {
   minMessage?: string;
   max?: number;
   maxMessage?: string;
+}
+
+// Says how many decimals a number may have
+export function decimalsMessage(decimals: number): string {
+  return decimals ? `At most ${pluralize('decimal', decimals, true)}` : 'Must be a whole number';
+}
+
+// Whether a number has no more decimals than allowed
+export function fitsDecimals(value: number, decimals: number): boolean {
+  return new Decimal(value).decimalPlaces() <= decimals;
 }
 
 // NaN-aware numeric field builder; overloads narrow the output type by `nullable`. An empty field — undefined (a
@@ -48,6 +62,7 @@ export function zodNumericField(
     nullable = false,
     integer = false,
     integerMessage = 'Must be a whole number',
+    decimals,
     nonZero = false,
     nonZeroMessage = 'Must not be zero',
     positive = false,
@@ -58,6 +73,7 @@ export function zodNumericField(
     max,
     maxMessage,
   } = options;
+  const wholeOnly = integer || decimals === 0;
   const underMin = (v: number) => min != null && (minExclusive ? v <= min : v < min);
   const minFallback = minExclusive ? `Must be more than ${min}` : `Must be at least ${min}`;
 
@@ -72,8 +88,10 @@ export function zodNumericField(
           .nullable()
           .superRefine((v, ctx) => {
             if (v === null) return;
-            if (integer && !Number.isInteger(v)) {
+            if (wholeOnly && !Number.isInteger(v)) {
               ctx.addIssue({ code: 'custom', message: integerMessage });
+            } else if (decimals !== undefined && !fitsDecimals(v, decimals)) {
+              ctx.addIssue({ code: 'custom', message: decimalsMessage(decimals) });
             } else if (nonZero && v === 0) {
               ctx.addIssue({ code: 'custom', message: nonZeroMessage });
             } else if (positive && v <= 0) {
@@ -89,8 +107,10 @@ export function zodNumericField(
   }
 
   return z.number({ error: required }).superRefine((v, ctx) => {
-    if (integer && !Number.isInteger(v)) {
+    if (wholeOnly && !Number.isInteger(v)) {
       ctx.addIssue({ code: 'custom', message: integerMessage });
+    } else if (decimals !== undefined && !fitsDecimals(v, decimals)) {
+      ctx.addIssue({ code: 'custom', message: decimalsMessage(decimals) });
     } else if (nonZero && v === 0) {
       ctx.addIssue({ code: 'custom', message: nonZeroMessage });
     } else if (positive && v <= 0) {

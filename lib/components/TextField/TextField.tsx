@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import React from 'react';
 import { Input } from '../../../shadcn/shadcnInput';
 import { cn } from '../../../shadcn/utils';
+import Decimal from '../../utils/decimal';
 import { withDisabledTip } from '../../utils/disabledTip';
 import { Field, FieldDescription, FieldError, FieldLabel } from '../Field';
 import {
@@ -22,6 +23,8 @@ export interface TextFieldProps extends React.ComponentProps<'input'> {
   positive?: boolean;
   nonZero?: boolean;
   integer?: boolean;
+  /** The most decimals a number may have: a digit past them can't be typed or pasted, and 0 takes whole numbers only */
+  decimals?: number;
   /** Permission code gating this field: hidden when not granted, disabled with a lock + upsell tip when locked */
   permission?: string;
 }
@@ -41,7 +44,8 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
       endAdornment,
       positive,
       nonZero,
-      integer,
+      integer: integerProp,
+      decimals: decimalsProp,
       onChange,
       style,
       ...props
@@ -53,6 +57,8 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
     // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
     const disabled = disabledProp || locked;
     const isNumberType = props.type === 'number';
+    const integer = integerProp || decimalsProp === 0;
+    const decimals = integer ? 0 : decimalsProp;
     const normalizedType = isNumberType ? 'text' : props.type;
     const normalizedInputMode = props.inputMode ?? (isNumberType ? (integer ? 'numeric' : 'decimal') : undefined);
     // Resolve the actual minimum: positive floor takes precedence over `min`; integer+positive means ≥1, decimal keeps min 0 so 0.x stays typeable.
@@ -92,25 +98,37 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
 
         const parsedStep = Number(props.step);
         const step = Number.isFinite(parsedStep) && parsedStep > 0 ? parsedStep : 1;
-        const parsedMax = Number(props.max);
-        const max = Number.isFinite(parsedMax) ? parsedMax : undefined;
+        const parsedMax = props.max == null || props.max === '' ? Number.NaN : Number(props.max);
         const current = Number(input.value);
         const baseValue = Number.isFinite(current) ? current : (effectiveMin ?? 0);
 
-        let next = baseValue + delta * step;
-        if (effectiveMin !== undefined) next = Math.max(effectiveMin, next);
-        if (max !== undefined) next = Math.min(max, next);
-
-        const stepString = String(step);
-        const decimals = integer || stepString.includes('.') === false ? 0 : (stepString.split('.')[1]?.length ?? 0);
-        const nextValue = decimals > 0 ? next.toFixed(decimals) : String(Math.round(next));
+        let next = new Decimal(baseValue).plus(new Decimal(step).times(delta));
+        if (effectiveMin !== undefined) next = Decimal.max(effectiveMin, next);
+        if (Number.isFinite(parsedMax)) next = Decimal.min(parsedMax, next);
+        const nextValue = (decimals === undefined ? next : next.toDecimalPlaces(decimals)).toFixed();
 
         const valueSetter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value')?.set;
         valueSetter?.call(input, nextValue);
         input.dispatchEvent(new Event('input', { bubbles: true }));
       },
-      [isNumberType, disabled, effectiveMin, integer, props.max, props.step],
+      [isNumberType, disabled, effectiveMin, decimals, props.max, props.step],
     );
+
+    // Stops a typed or pasted digit past the decimals the number may have, leaving the text and the cursor as they were
+    React.useEffect(() => {
+      const input = inputRef.current;
+      if (!input || !granted || !isNumberType || decimals === undefined) return;
+      const fits = decimals === 0 ? /^[^.]*$/ : new RegExp(`^[^.]*(\\.\\d{0,${decimals}})?$`);
+      const guard = (event: InputEvent) => {
+        if (event.data === null) return;
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? start;
+        const next = input.value.slice(0, start) + event.data + input.value.slice(end);
+        if (!fits.test(next)) event.preventDefault();
+      };
+      input.addEventListener('beforeinput', guard);
+      return () => input.removeEventListener('beforeinput', guard);
+    }, [granted, isNumberType, decimals]);
 
     const handleChange = React.useCallback(
       (event: React.ChangeEvent<HTMLInputElement>) => {

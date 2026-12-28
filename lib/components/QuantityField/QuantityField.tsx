@@ -11,13 +11,14 @@ import { BoundAfterValue, boundWords, isOutOfBounds, NumberFieldLabelRow } from 
 import { Select, type SelectOption, type SelectValue } from '../Select';
 import {
   breakDownQty,
+  entryDecimals,
   entryUnits,
+  fitsEntry,
   fromPrimaryQty,
   partsOfQty,
   type QuantityUnit,
   resolveQuantityMessage,
   sumParts,
-  takesDecimals,
   unitSize,
 } from './quantity';
 
@@ -33,8 +34,6 @@ export interface QuantityFieldProps {
   // The only units it may read in (a supplier's selling units); the rest are still entered through the breakdown. Every
   // unit without it
   anchorUnitIds?: string[];
-  // Whether the primary unit (and its family units, L or kg) takes decimals; packs are entered in whole numbers
-  allowDecimal?: boolean;
   // Read through every pack between the anchor and the primary unit (9 box + 5 strip + 2 tab) instead of the anchor and
   // the primary units left over (9 box + 52 tab) — the item's own setting
   cascade?: boolean;
@@ -64,8 +63,6 @@ export interface QuantityFieldProps {
   nonZero?: boolean;
 }
 
-const WHOLE_PATTERN = /^\d*$/;
-const DECIMAL_PATTERN = /^\d*\.?\d{0,3}$/;
 const DIGIT_KEY = /^\d$/;
 
 // Formats a number for the field's reading and messages in the user's locale
@@ -87,7 +84,6 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
       anchorUnitId,
       onAnchorUnitChange,
       anchorUnitIds,
-      allowDecimal = false,
       cascade = false,
       compact,
       value,
@@ -163,10 +159,9 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
       if (qty !== previous) onChange?.(qty === undefined && nullable ? null : qty);
     };
 
-    // Takes a unit's typed amount when it reads as one: whole packs, decimals only where the primary unit allows them
+    // Takes a unit's typed amount when it reads as one: whole packs, and no more decimals than the unit takes
     const enter = (unit: QuantityUnit, text: string) => {
-      const pattern = takesDecimals(unit, primaryUnitId, allowDecimal) ? DECIMAL_PATTERN : WHOLE_PATTERN;
-      if (!pattern.test(text)) return;
+      if (!fitsEntry(text, entryDecimals(unit, primaryUnitId), parts[unit.id])) return;
       commit({ ...parts, [unit.id]: text });
     };
 
@@ -248,8 +243,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
     // Takes the quantity typed straight into the field as the whole of it, in the anchor unit
     const enterInAnchor = (text: string) => {
       if (!anchor) return;
-      const pattern = takesDecimals(anchor, primaryUnitId, allowDecimal) ? DECIMAL_PATTERN : WHOLE_PATTERN;
-      if (!pattern.test(text)) return;
+      if (!fitsEntry(text, entryDecimals(anchor, primaryUnitId), anchorText)) return;
       commit({ [anchor.id]: text });
     };
 
@@ -280,7 +274,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
     );
     const outOfBounds = isOutOfBounds(total, min, max, minExclusive);
     // Whether the unit the field reads in takes whole numbers only, the Int rule on the label row
-    const wholeOnly = anchor ? !takesDecimals(anchor, primaryUnitId, allowDecimal) : !allowDecimal;
+    const wholeOnly = anchor ? entryDecimals(anchor, primaryUnitId) === 0 : false;
     const inputBound = (text: string) =>
       bound ? (
         <BoundAfterValue
@@ -325,7 +319,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
                   }}
                   id={fieldId}
                   type="text"
-                  inputMode={allowDecimal ? 'decimal' : 'numeric'}
+                  inputMode={primaryUnit.decimals > 0 ? 'decimal' : 'numeric'}
                   autoComplete="off"
                   value={parts[primaryUnit.id] ?? ''}
                   onChange={(event) => enter(primaryUnit, event.target.value)}
@@ -363,7 +357,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
                         }}
                         id={fieldId}
                         type="text"
-                        inputMode={takesDecimals(anchor, primaryUnitId, allowDecimal) ? 'decimal' : 'numeric'}
+                        inputMode={entryDecimals(anchor, primaryUnitId) > 0 ? 'decimal' : 'numeric'}
                         autoComplete="off"
                         value={anchorText}
                         onChange={(event) => enterInAnchor(event.target.value)}
@@ -487,7 +481,7 @@ export const QuantityField = React.forwardRef<HTMLElement, QuantityFieldProps>(
                 </p>
                 <div className="flex flex-col gap-1.5">
                   {ladder.map((unit, index) => {
-                    const decimal = takesDecimals(unit, primaryUnitId, allowDecimal);
+                    const decimal = entryDecimals(unit, primaryUnitId) > 0;
                     const size = unitSize(unit);
                     return (
                       <label key={unit.id} className="flex items-center gap-2">

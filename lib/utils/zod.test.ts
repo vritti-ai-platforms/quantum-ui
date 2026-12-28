@@ -76,3 +76,16 @@ describe('zodResolver', () => {
     );
   });
 });
+
+describe('zodNumericField with decimals', () => {
+  const messageOf = (schema: z.ZodType, value: unknown) => schema.safeParse(value).error?.issues[0]?.message;
+
+  it('refuses more decimals than allowed, whole numbers only at 0', () => {
+    assert.equal(messageOf(zodNumericField({ decimals: 2 }), 1.25), undefined);
+    assert.equal(messageOf(zodNumericField({ decimals: 2 }), 1.255), 'At most 2 decimals');
+    assert.equal(messageOf(zodNumericField({ decimals: 1 }), 1.25), 'At most 1 decimal');
+    assert.equal(messageOf(zodNumericField({ decimals: 0 }), 1.5), 'Must be a whole number');
+    assert.equal(messageOf(zodNumericField({ decimals: 3, nullable: true }), null), undefined);
+    assert.equal(messageOf(zodNumericField({ decimals: 3, nullable: true }), 0.1234), 'At most 3 decimals');
+  });
+});

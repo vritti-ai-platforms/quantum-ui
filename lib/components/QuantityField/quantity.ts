@@ -8,6 +8,8 @@ export type QuantityUnit = {
   // Exact ratio to the primary unit: `primaryUomQty` primary units = `uomQty` of this unit (strip: 10 = 1; primary: 1 = 1)
   primaryUomQty: number;
   uomQty: number;
+  // The most decimals an amount in it may have; a pack is counted whole whatever this says
+  decimals: number;
   // Whether the unit is one of the item's own pack conversions (box, strip) rather than a unit of its primary unit's
   // family (L, kg); a unit that doesn't say counts as a pack
   isPack?: boolean;
@@ -111,9 +113,16 @@ export function entryUnits(units: QuantityUnit[], primaryUnitId: string, anchorU
     .sort((a, b) => unitSize(b).cmp(unitSize(a)));
 }
 
-// Whether a unit's entry may have decimals: the primary unit and its family units, when the primary unit allows them
-export function takesDecimals(unit: QuantityUnit, primaryUnitId: string, allowDecimal: boolean): boolean {
-  return allowDecimal && !isPackUnit(unit, primaryUnitId);
+// The most decimals a unit's entry may have: its own for the primary unit and its family units, none for a pack
+export function entryDecimals(unit: QuantityUnit, primaryUnitId: string): number {
+  return isPackUnit(unit, primaryUnitId) ? 0 : unit.decimals;
+}
+
+// Whether an amount being typed over the current one keeps to a unit's decimals. Digits can always be taken off, so an
+// amount that arrived with more decimals than its unit takes can still be deleted
+export function fitsEntry(text: string, decimals: number, current = ''): boolean {
+  if (text.length < current.length && /^\d*\.?\d*$/.test(text)) return true;
+  return decimals === 0 ? /^\d*$/.test(text) : new RegExp(`^\\d*\\.?\\d{0,${decimals}}$`).test(text);
 }
 
 // A primary quantity as the server reads it in the item's display unit, for quantities it hasn't seen yet (levels being
