@@ -11,7 +11,7 @@ import { useMeasuredHeight } from '../../hooks/useMeasuredHeight';
 import type { FilterCondition } from '../../types/conditions';
 import { EMPTY_TABLE_STATE } from '../../types/table-state';
 import { axios } from '../../utils/axios';
-import { bindFilters, unclearableFilterNames } from '../../utils/bindFilters';
+import { bindFilters, boundFilterNames, unclearableFilterNames } from '../../utils/bindFilters';
 import { focusablesIn } from '../../utils/focusNavigation';
 import { TableShortcutsContext, useTableKeyboard } from '../../utils/tableShortcuts';
 import { Button } from '../Button';
@@ -30,6 +30,7 @@ import { DataTableSearch } from './components/DataTableSearch';
 import { DataTableSelectionBar } from './components/DataTableSelectionBar';
 import { DataTableViewMenu } from './components/DataTableViewMenu';
 import { dataTableModeHeight, hidesSinglePagePagination, isMeasuredMode } from './modes';
+import { movedToContext } from './movedToContext';
 import { RowShortcutsContext, type RowShortcutTarget } from './rowShortcuts';
 import { useDataTableStore } from './store/store';
 import type { DataTableProps, DensityType, SearchState } from './types';
@@ -297,6 +298,18 @@ export function DataTable<TData>({
     () => unclearableFilterNames(contextBar, new Set(defaultContext.map((c) => c.field))),
     [contextBar, defaultContext],
   );
+  // A filter saved while its control was in the panel follows the control to the context bar; a value the context already
+  // holds stays
+  const setFilter = meta?.setFilter;
+  const isStateLoaded = !!meta?.isLoaded;
+  useEffect(() => {
+    if (!isStateLoaded || !setContext || !setFilter || !panelFilters?.length) return;
+    const contextNames = boundFilterNames(contextBar, { keepControlled: true });
+    for (const condition of movedToContext(panelFilters, contextNames, boundFilterNames(filters))) {
+      if (!contextFilters?.some(({ field }) => field === condition.field)) setContext(condition.field, condition);
+      setFilter(condition.field, null);
+    }
+  }, [isStateLoaded, setContext, setFilter, panelFilters, contextFilters, contextBar, filters]);
   // The context picks the user can clear, which narrow the rows as filters do
   const clearableContext = useMemo(
     () => (contextFilters ?? NO_FILTERS).filter((condition) => !requiredContext.has(condition.field)),
@@ -806,7 +819,9 @@ export function DataTable<TData>({
                                     isFlush ? 'relative p-0' : densityClasses[density],
                                     edges.isFirst && 'border-l border-border/60',
                                     edges.isLast && 'border-r border-border/60',
-                                    isActionsCell ? 'px-2 sticky right-0 z-10' : ring,
+                                    isActionsCell
+                                      ? 'group/actions px-2 sticky right-0 z-10 has-[>[data-row-actions]:empty]:pointer-events-none'
+                                      : ring,
                                     onRowClick && !isActionsCell ? 'cursor-pointer' : undefined,
                                   )}
                                   onClick={onRowClick && !isActionsCell ? () => onRowClick(row.original) : undefined}
@@ -826,21 +841,29 @@ export function DataTable<TData>({
                                     Sticky actions cell: the frosted bg + scroll shadow live in an absolute
                                     overlay that leaves the bottom 1px transparent. The parent <tr>'s natural
                                     border-b shows through unmodified — guarantees pixel-perfect alignment with
-                                    the other cells' row dividers.
+                                    the other cells' row dividers. A row with no actions has no frosted bg, so the
+                                    column scrolled under it stays readable; the ring is drawn apart to stay on.
                                   */}
                                   {isActionsCell && (
-                                    <div
-                                      aria-hidden
-                                      className={cn(
-                                        'pointer-events-none absolute inset-x-0 top-0 bottom-px bg-card/40 backdrop-blur-sm group-hover:bg-muted/30 group-data-[state=selected]:bg-muted/40 group-data-[active=true]:bottom-0',
-                                        ring,
-                                      )}
-                                    />
+                                    <>
+                                      <div
+                                        aria-hidden
+                                        className="pointer-events-none absolute inset-x-0 top-0 bottom-px bg-card/40 backdrop-blur-sm group-hover:bg-muted/30 group-data-[state=selected]:bg-muted/40 group-data-[active=true]:bottom-0 group-has-[>[data-row-actions]:empty]/actions:hidden"
+                                      />
+                                      <div
+                                        aria-hidden
+                                        className={cn(
+                                          'pointer-events-none absolute inset-x-0 top-0 bottom-px group-data-[active=true]:bottom-0',
+                                          ring,
+                                        )}
+                                      />
+                                    </>
                                   )}
                                   {isFlush ? (
                                     flexRender(cell.column.columnDef.cell, cell.getContext())
                                   ) : (
                                     <div
+                                      data-row-actions={isActionsCell || undefined}
                                       className={cn(
                                         isActionsCell
                                           ? 'relative flex items-center justify-end'

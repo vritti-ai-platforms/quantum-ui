@@ -386,7 +386,7 @@ a component that animates its own size calls `announceLayoutAnimation(element, d
 `LAYOUT_ANIMATION_EVENT`); every measured box after it in the page then re-measures on motion's frame loop and commits
 before the frame paints, for the duration plus 100ms (PageHeader's stepper does this). Never returns less than `minHeight` (320), so a
 box with content below it stays usable and the page scrolls. `height` is `undefined` until measured or while disabled —
-fall back to a fixed height then. Used by `PageContent mode="stepper"`, `DataTable mode="stepper"` and
+fall back to a fixed height then. Used by `PageContent mode="tab"` / `mode="stepper"`, `DataTable mode="stepper"` and
 `DataTableSkeleton mode="stepper"`.
 
 ```typescript
@@ -465,6 +465,8 @@ The DropdownMenu tracks `activeDialogId` internally and renders all dialog-type 
   `selection.count` is `matchingCount` (the response's `selectableCount`, else its `count`) minus those. A bulk action
   sends `{ allMatching, ids | excludedIds }` and the server re-applies the table's saved filters — never the rows on the
   client. `selection.clear()` (or `table.resetRowSelection()`) ends it.
+- **A filter moved from `filters` to `contextBar` keeps what users saved**: once the state is loaded, `DataTable` moves a
+  panel condition whose control now sits in the context bar there with it (`movedToContext.ts`).
 - **Context-mode filters** (`mode="context"`) all render through `ContextAnchorText` and take a **`loading`** prop that
   holds the value's place with a pulsing bar. A new context-capable filter must accept `loading` and pass it to
   `ContextAnchorText`. `DataTable` injects `loading` into its bound context-bar filters (via `bindFilters`) until the

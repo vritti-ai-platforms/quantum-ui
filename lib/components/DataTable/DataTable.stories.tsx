@@ -273,6 +273,38 @@ export const ScrollBehavior: Story = {
   render: () => <ScrollBehaviorStory />,
 };
 
+// Only pending payments have actions: the others show no frosted patch, so the column scrolled under it stays readable
+const someActionsColumns: ColumnDef<Payment, unknown>[] = [
+  ...wideColumns.slice(0, -1),
+  {
+    id: 'actions',
+    header: '',
+    enableSorting: false,
+    enableHiding: false,
+    cell: ({ row }) => (
+      <RowActions
+        actions={[
+          { id: 'edit', icon: Pencil, label: 'Edit', hidden: row.original.status !== 'pending', onClick: () => {} },
+        ]}
+      />
+    ),
+  },
+];
+
+function RowsWithoutActionsStory() {
+  const someActionsTable = useDataTable({
+    columns: someActionsColumns,
+    slug: 'story-some-actions',
+    label: 'Payments',
+    query: { data: { result: tallData, count: tallData.length } },
+  });
+  return <DataTable table={someActionsTable} mode="page" enableViews={false} />;
+}
+
+export const RowsWithoutActions: Story = {
+  render: () => <RowsWithoutActionsStory />,
+};
+
 // mode="fill" sizes from its parent: the table takes the 480px box, the body scrolls inside, pagination sits at the foot
 function FillModeStory() {
   const fillTable = useDataTable({

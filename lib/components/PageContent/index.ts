@@ -8,6 +8,7 @@ export {
   type PageContentPanelProps,
   type PageContentProps,
   PanelSkeleton,
+  type PanelStateProps,
   SidePanelListItem,
   type SidePanelListItemProps,
 } from './PageContent';
