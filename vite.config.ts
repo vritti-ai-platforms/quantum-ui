@@ -1,4 +1,4 @@
-import { cpSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -26,7 +26,12 @@ export default defineConfig({
     {
       name: 'copy-fonts',
       closeBundle() {
-        cpSync(resolve(__dirname, 'lib/assets/fonts'), resolve(__dirname, 'dist/assets/fonts'), { recursive: true });
+        const assets = resolve(__dirname, 'dist/assets');
+        cpSync(resolve(__dirname, 'lib/assets/fonts'), resolve(assets, 'fonts'), { recursive: true });
+        const css = readFileSync(resolve(assets, 'quantum-ui.css'), 'utf8');
+        const links = [...css.matchAll(/url\(["']?(\.\/fonts\/[^"')]+)["']?\)/g)].map(([, link]) => link);
+        const missing = links.filter((link) => !existsSync(resolve(assets, link)));
+        if (missing.length > 0) this.error(`Fonts missing from the package: ${missing.join(', ')}`);
       },
     },
   ],
@@ -87,10 +92,7 @@ export default defineConfig({
         'selects/locale': resolve(__dirname, 'lib/selects/locale/index.ts'),
         'selects/timezone': resolve(__dirname, 'lib/selects/timezone/index.ts'),
         icons: resolve(__dirname, 'lib/icons/index.ts'),
-        'types/api-response': resolve(__dirname, 'lib/types/api-response.ts'),
-        'types/conditions': resolve(__dirname, 'lib/types/conditions.ts'),
         'types/table-state': resolve(__dirname, 'lib/types/table-state.ts'),
-        'types/utility': resolve(__dirname, 'lib/types/utility.ts'),
         'components/TextField': resolve(__dirname, 'lib/components/TextField/index.ts'),
         'components/TokenInput': resolve(__dirname, 'lib/components/TokenInput/index.ts'),
         'components/SearchBar': resolve(__dirname, 'lib/components/SearchBar/index.ts'),
@@ -166,6 +168,8 @@ export default defineConfig({
     },
     rollupOptions: {
       external: (id, parentId) => {
+        // The stylesheet's font links stay as they are: copy-fonts puts the files beside it
+        if (id.startsWith('./fonts/')) return true;
         // Don't externalize axios when building the axios entry
         if (parentId?.includes('lib/utils/axios')) {
           return ['react', 'react-dom', 'react/jsx-runtime', 'react-router-dom'].includes(id);

@@ -369,20 +369,17 @@
       "import": "./dist/shadcn/shadcnField.js"
     },
     "./types/conditions": {
-      "types": "./dist/lib/types/conditions.d.ts",
-      "import": "./dist/types/conditions.js"
+      "types": "./dist/lib/types/conditions.d.ts"
     },
     "./types/table-state": {
       "types": "./dist/lib/types/table-state.d.ts",
       "import": "./dist/types/table-state.js"
     },
     "./types/utility": {
-      "types": "./dist/lib/types/utility.d.ts",
-      "import": "./dist/types/utility.js"
+      "types": "./dist/lib/types/utility.d.ts"
     },
     "./types/api-response": {
-      "types": "./dist/lib/types/api-response.d.ts",
-      "import": "./dist/types/api-response.js"
+      "types": "./dist/lib/types/api-response.d.ts"
     },
     "./axios": {
       "types": "./dist/lib/utils/axios.d.ts",

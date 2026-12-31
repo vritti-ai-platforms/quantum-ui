@@ -8,6 +8,9 @@ overrides:
   lodash: ^4.18.1
   '@babel/core': ^7.29.6
 
+patchedDependencies:
+  zod@4.5.4: ea9932a694e60c7a73e131c6be9acc9c674430256de622c84d5975081c263a85
+
 importers:
 
   .:
@@ -236,7 +239,7 @@ importers:
         version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
       zod:
         specifier: 4.5.4
-        version: 4.5.4
+        version: 4.5.4(patch_hash=ea9932a694e60c7a73e131c6be9acc9c674430256de622c84d5975081c263a85)
       zustand:
         specifier: ^5.0.11
         version: 5.0.11(@types/react@19.2.14)(immer@11.1.4)(react@19.2.3)(use-sync-external-store@1.6.0(react@19.2.3))
@@ -6640,7 +6643,7 @@ snapshots:
     dependencies:
       lib0: 0.2.117
 
-  zod@4.5.4: {}
+  zod@4.5.4(patch_hash=ea9932a694e60c7a73e131c6be9acc9c674430256de622c84d5975081c263a85): {}
 
   zustand@4.5.7(@types/react@19.2.14)(immer@11.1.4)(react@19.2.3):
     dependencies:
