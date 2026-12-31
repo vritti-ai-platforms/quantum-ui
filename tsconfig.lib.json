@@ -20,7 +20,7 @@
 
     /* Library build settings */
     "declaration": true,
-    "declarationMap": true,
+    "declarationMap": false,
     "emitDeclarationOnly": false,
     "outDir": "./dist",
     "declarationDir": "./dist",
