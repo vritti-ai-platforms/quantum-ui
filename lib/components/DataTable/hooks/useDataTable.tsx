@@ -3,7 +3,7 @@ import { getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable 
 import { deepEqual } from 'fast-equals';
 import pluralize from 'pluralize-esm';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { FilterCondition } from '../../../types/conditions';
+import type { FilterCondition, SearchState } from '../../../types/conditions';
 import type { DensityType, TableState } from '../../../types/table-state';
 import {
   hasEveryDefault,
@@ -176,9 +176,14 @@ export function useDataTable<TData>({
   // Shows the server's stored state once per visit, before paint; the store outlives the component, so a slug shown on
   // an earlier visit is shown again
   const [loadedSlug, setLoadedSlug] = useState<string | null>(null);
+  // What was typed into the search before the stored state came, which goes on top of it
+  const earlySearch = useRef<{ slug: string; search: SearchState } | null>(null);
   useLayoutEffect(() => {
     if (!serverState?.state || loadedSlug === slug) return;
-    useDataTableStore.getState().loadViewState(slug, serverState.state, serverState.activeViewId ?? null);
+    const { loadViewState, setSearch: applySearch } = useDataTableStore.getState();
+    loadViewState(slug, serverState.state, serverState.activeViewId ?? null);
+    if (earlySearch.current?.slug === slug) applySearch(slug, earlySearch.current.search);
+    earlySearch.current = null;
     setLoadedSlug(slug);
   }, [serverState?.state, serverState?.activeViewId, slug, loadedSlug]);
 
@@ -270,6 +275,13 @@ export function useDataTable<TData>({
     },
     [slug, setFilter],
   );
+  const setUserSearch = useCallback(
+    (search: SearchState) => {
+      if (!isReady) earlySearch.current = { slug, search };
+      setSearch(search);
+    },
+    [slug, isReady, setSearch],
+  );
   const setUserFilters = useCallback(
     (...args: Parameters<typeof setFilters>) => {
       setClearableDoneSlug(slug);
@@ -347,7 +359,7 @@ export function useDataTable<TData>({
 
       // Search
       search: activeState.search,
-      setSearch,
+      setSearch: setUserSearch,
     }),
     [
       selectionLimit,
@@ -371,7 +383,7 @@ export function useDataTable<TData>({
       isAwaitingDefaults,
       isReady,
       activeState.search,
-      setSearch,
+      setUserSearch,
     ],
   );
 

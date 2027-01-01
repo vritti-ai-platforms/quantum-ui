@@ -24,7 +24,8 @@ async function saveTableState(slug: string, onStatePush: (() => unknown) | undef
 
 // Saves the table's live state 150 ms after the user's last change (a filter, sort, page, column or view switch), then
 // lets the page refetch. Loading from the server never asks for a save, and nothing is saved before the stored state is
-// shown — a change made earlier (an earlier visit's, or one to the empty starting state) is dropped.
+// shown — a change made earlier (an earlier visit's, or one to the empty starting state) is dropped, but for a search
+// typed meanwhile, which useDataTable puts on top of the stored state.
 // Returns whether the latest change is still on its way: waiting out the delay, saving, or refetching.
 export function useAutoUpsert(slug: string, isReady: boolean, onStatePush: (() => unknown) | undefined): boolean {
   const onStatePushRef = useRef(onStatePush);

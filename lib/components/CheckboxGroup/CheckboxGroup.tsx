@@ -68,6 +68,8 @@ export const CheckboxGroup = React.forwardRef<HTMLFieldSetElement, CheckboxGroup
     ref,
   ) => {
     const groupId = React.useId();
+    // The legend is not the fieldset's own first child, so it names the group only when pointed at
+    const legendId = `${groupId}-legend`;
     const hasError = !!error;
     const gate = usePermission(permission);
     const { granted, locked, reason } = gate;
@@ -186,10 +188,21 @@ export const CheckboxGroup = React.forwardRef<HTMLFieldSetElement, CheckboxGroup
     }
 
     return (
-      <FieldSet ref={ref} data-invalid={hasError || undefined} className={className} {...props}>
+      <FieldSet
+        ref={ref}
+        aria-labelledby={label ? legendId : undefined}
+        data-invalid={hasError || undefined}
+        className={className}
+        {...props}
+      >
         {label ? (
           <div className="flex items-center justify-between gap-4">
-            <FieldLegend required={required} variant="label" className={cn(locked && 'flex items-center gap-1.5')}>
+            <FieldLegend
+              id={legendId}
+              required={required}
+              variant="label"
+              className={cn(locked && 'flex items-center gap-1.5')}
+            >
               {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
               {label}
             </FieldLegend>

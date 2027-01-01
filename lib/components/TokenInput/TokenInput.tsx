@@ -40,6 +40,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
     },
     ref,
   ) => {
+    const fieldId = React.useId();
     const gate = usePermission(permission);
     const { granted, locked, reason } = gate;
     // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
@@ -114,7 +115,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel required={required} htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLabel>
@@ -173,6 +174,7 @@ export const TokenInput = React.forwardRef<HTMLInputElement, TokenInputProps>(
               +
               <input
                 ref={assignRef}
+                id={fieldId}
                 name={name}
                 value={draft}
                 disabled={disabled}

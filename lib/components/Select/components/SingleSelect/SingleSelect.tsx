@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import type React from 'react';
-import { Fragment, forwardRef } from 'react';
+import { Fragment, forwardRef, useId } from 'react';
 import { PopoverTrigger } from '../../../../../shadcn/shadcnPopover';
 import {
   SingleSelectClear,
@@ -115,6 +115,7 @@ export const SingleSelect = forwardRef(
     }: SingleSelectProps<TOption, boolean>,
     ref: React.ForwardedRef<HTMLButtonElement>,
   ) => {
+    const labelId = useId();
     const gate = usePermission(permission);
     const { granted, locked, reason } = gate;
     // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
@@ -286,7 +287,7 @@ export const SingleSelect = forwardRef(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel id={labelId} required={required} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLabel>
@@ -299,6 +300,7 @@ export const SingleSelect = forwardRef(
               id={id}
               open={state.open}
               listboxId={state.listboxId}
+              aria-labelledby={label ? labelId : undefined}
               aria-invalid={!!error}
               aria-required={required}
               disabled={disabled}

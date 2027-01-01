@@ -5,7 +5,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "version": "0.8.11",
+  "version": "0.8.12",
   "type": "module",
   "sideEffects": false,
   "repository": {
@@ -284,6 +284,10 @@
       "types": "./dist/lib/components/Dialog/index.d.ts",
       "import": "./dist/components/Dialog.js"
     },
+    "./Drawer": {
+      "types": "./dist/lib/components/Drawer/index.d.ts",
+      "import": "./dist/components/Drawer.js"
+    },
     "./DropdownMenu": {
       "types": "./dist/lib/components/DropdownMenu/index.d.ts",
       "import": "./dist/components/DropdownMenu.js"
@@ -514,7 +518,7 @@
     "dev": "vite",
     "build": "tsc --project tsconfig.lib.json --noEmit && vite build",
     "typecheck": "tsc --project tsconfig.lib.json --noEmit",
-    "test": "tsx --test 'lib/**/*.test.ts'",
+    "test": "tsx --tsconfig tsconfig.lib.json --test 'lib/**/*.test.ts'",
     "build:js": "vite build",
     "build:types": "tsc --project tsconfig.lib.json --emitDeclarationOnly",
     "build:watch": "npm run build:types && vite build --watch",

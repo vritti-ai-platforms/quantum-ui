@@ -5,10 +5,17 @@ export interface UseSSEOptions<EventMap extends Record<string, unknown> = Record
   path: string;
   events: (keyof EventMap & string)[];
   enabled?: boolean;
+  /**
+   * Unset, the browser reconnects after a dropped connection and gives up when the server refuses one. `true` keeps trying
+   * after that too, as while a server restarts; `false` never reconnects.
+   */
   autoReconnect?: boolean;
   withCredentials?: boolean;
   onError?: (event: Event) => void;
+  /** Called on every connection, so also on a later one after a drop. */
   onOpen?: () => void;
+  /** Called for each event as it arrives. `eventType` and `data` hold only the last, and can miss one of two in a row. */
+  onEvent?: <K extends keyof EventMap & string>(eventType: K, data: EventMap[K]) => void;
 }
 
 export interface UseSSEReturn<EventMap extends Record<string, unknown>> {
@@ -19,6 +26,9 @@ export interface UseSSEReturn<EventMap extends Record<string, unknown>> {
   error: string | null;
   disconnect: () => void;
 }
+
+// How long to wait before connecting again after the server refused, longer each time
+const RETRY_DELAYS_MS = [2_000, 5_000, 15_000, 30_000];
 
 // Generic Server-Sent Events hook that returns the last event as `eventType` + `data`.
 export function useSSE<EventMap extends Record<string, unknown> = Record<string, unknown>>(
@@ -31,6 +41,9 @@ export function useSSE<EventMap extends Record<string, unknown> = Record<string,
   const [data, setData] = useState<EventMap[keyof EventMap] | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Counts the connections made after a refusal; a new one starts when it changes
+  const [retry, setRetry] = useState(0);
+  const refusalsRef = useRef(0);
 
   // Store options in a ref for stable access inside event handlers
   const optionsRef = useRef(options);
@@ -47,6 +60,7 @@ export function useSSE<EventMap extends Record<string, unknown> = Record<string,
     }
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `retry` is what starts a new connection after a refusal
   useEffect(() => {
     if (!enabled) {
       disconnect();
@@ -63,10 +77,12 @@ export function useSSE<EventMap extends Record<string, unknown> = Record<string,
 
     const eventSource = new EventSource(sseUrl, { withCredentials });
     eventSourceRef.current = eventSource;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
     eventSource.onopen = () => {
       setIsConnected(true);
       setError(null);
+      refusalsRef.current = 0;
       optionsRef.current.onOpen?.();
     };
 
@@ -83,6 +99,11 @@ export function useSSE<EventMap extends Record<string, unknown> = Record<string,
       if (eventSource.readyState === EventSource.CLOSED) {
         setError('Connection lost.');
         optionsRef.current.onError?.(event);
+        if (optionsRef.current.autoReconnect) {
+          const delay = RETRY_DELAYS_MS[Math.min(refusalsRef.current, RETRY_DELAYS_MS.length - 1)];
+          refusalsRef.current += 1;
+          retryTimer = setTimeout(() => setRetry((count) => count + 1), delay);
+        }
       }
     };
 
@@ -96,6 +117,7 @@ export function useSSE<EventMap extends Record<string, unknown> = Record<string,
           const parsed = JSON.parse((event as MessageEvent).data as string);
           setEventType(name as keyof EventMap);
           setData(parsed);
+          optionsRef.current.onEvent?.(name, parsed);
         } catch (e) {
           console.error(`Failed to parse SSE event '${name}':`, e);
         }
@@ -106,12 +128,13 @@ export function useSSE<EventMap extends Record<string, unknown> = Record<string,
     }
 
     return () => {
+      clearTimeout(retryTimer);
       for (const { name, handler } of handlers) {
         eventSource.removeEventListener(name, handler);
       }
       disconnect();
     };
-  }, [enabled, path, eventsKey, withCredentials, disconnect]);
+  }, [enabled, path, eventsKey, withCredentials, disconnect, retry]);
 
   // Build UPPER_CASE enum from event names: { INITIATED: 'initiated', VERIFIED: 'verified', ... }
   type EventTypesMap = { [K in keyof EventMap as Uppercase<K & string>]: K };

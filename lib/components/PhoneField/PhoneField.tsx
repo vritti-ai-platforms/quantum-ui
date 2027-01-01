@@ -76,7 +76,7 @@ export const PhoneField = React.forwardRef<HTMLInputElement, PhoneFieldProps>(
     return (
       <Field data-disabled={disabled}>
         {label && (
-          <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
+          <FieldLabel required={required} htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
             {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
             {label}
           </FieldLabel>
@@ -85,6 +85,7 @@ export const PhoneField = React.forwardRef<HTMLInputElement, PhoneFieldProps>(
         <FieldContent>
           {withDisabledTip(
             <PhoneInputBase
+              id={fieldId}
               international
               defaultCountry={defaultCountry}
               value={value}

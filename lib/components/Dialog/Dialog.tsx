@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import {
   Dialog as ShadcnDialog,
   DialogContent as ShadcnDialogContent,
@@ -13,6 +13,7 @@ import { cn } from '../../../shadcn/utils';
 import type { DataDialogHandle } from '../../hooks/useDataDialog';
 import type { DialogHandle } from '../../hooks/useDialog';
 import { moveFocusAcross } from '../../utils/focusNavigation';
+import { isTopmostDialog, useDialogLayer } from './dialogLayer';
 
 export interface DialogActionsProps {
   children: React.ReactNode;
@@ -34,46 +35,6 @@ export function DialogActions({ children, className }: DialogActionsProps) {
 }
 
 DialogActions.displayName = 'DialogActions';
-
-const OPEN_DIALOG_SELECTOR = '[data-state="open"][role="dialog"], [data-state="open"][role="alertdialog"]';
-
-function ensurePointerEventsWatchdog() {
-  const g = globalThis as { __quantumUiPointerWatchdog?: boolean };
-  if (g.__quantumUiPointerWatchdog || typeof document === 'undefined') return;
-  g.__quantumUiPointerWatchdog = true;
-  const fix = () => {
-    if (document.body.style.pointerEvents === 'none' && !document.querySelector(OPEN_DIALOG_SELECTOR)) {
-      document.body.style.pointerEvents = '';
-    }
-  };
-  new MutationObserver(fix).observe(document.body, { attributes: true, attributeFilter: ['style'] });
-}
-
-function isTopmostDialog(el: HTMLElement | null) {
-  if (!el || typeof document === 'undefined') return true;
-  const open = document.querySelectorAll(OPEN_DIALOG_SELECTOR);
-  return open.length === 0 || open[open.length - 1] === el;
-}
-
-function ensureEscapeManager() {
-  const g = globalThis as { __quantumUiEscapeMgr?: boolean };
-  if (g.__quantumUiEscapeMgr || typeof document === 'undefined') return;
-  g.__quantumUiEscapeMgr = true;
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape') return;
-      const confirmStore = (
-        globalThis as { __quantumUiConfirmStore?: { getSnapshot: () => { open: boolean }; cancel: () => void } }
-      ).__quantumUiConfirmStore;
-      if (!confirmStore?.getSnapshot().open) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      confirmStore.cancel();
-    },
-    true,
-  );
-}
 
 interface DialogHeaderProps {
   icon: LucideIcon;
@@ -124,10 +85,7 @@ function DialogShell({
 }: DialogShellProps) {
   const contentRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    ensurePointerEventsWatchdog();
-    ensureEscapeManager();
-  }, []);
+  useDialogLayer();
 
   return (
     <ShadcnDialog open={open} onOpenChange={onOpenChange}>

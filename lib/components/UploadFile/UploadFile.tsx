@@ -1,6 +1,6 @@
 import { Camera, Image, Upload, User, X } from 'lucide-react';
 import type React from 'react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { cn } from '../../../shadcn/utils';
 import { withDisabledTip } from '../../utils/disabledTip';
 import { Button } from '../Button';
@@ -74,6 +74,10 @@ export const UploadFile: React.FC<UploadFileProps> = ({
   permission,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
+  const fieldId = useId();
+  const labelId = `${fieldId}-label`;
+  // The button that picks a file, named by the field's label and what the button itself says
+  const trigger = { id: fieldId, 'aria-labelledby': label ? `${labelId} ${fieldId}` : undefined };
   const gate = usePermission(permission);
   const { granted, locked, reason } = gate;
   // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
@@ -135,6 +139,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
       return (
         <button
           type="button"
+          {...trigger}
           onClick={handleClick}
           disabled={disabled}
           style={{ all: 'unset', display: 'inline-block', cursor: disabled ? 'default' : 'pointer' }}
@@ -151,6 +156,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
       return (
         <button
           type="button"
+          {...trigger}
           onClick={handleClick}
           disabled={disabled}
           className={cn(
@@ -175,7 +181,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
       if (!multiple && hasFiles) return null;
 
       return (
-        <Button type="button" variant="outline" onClick={handleClick} disabled={disabled}>
+        <Button type="button" {...trigger} variant="outline" onClick={handleClick} disabled={disabled}>
           <Upload className="h-4 w-4" />
           {placeholder ?? 'Upload file'}
         </Button>
@@ -193,6 +199,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
         <div className="relative inline-block" style={{ width: avatarSize, height: avatarSize }}>
           <button
             type="button"
+            {...trigger}
             onClick={handleClick}
             disabled={disabled}
             className={cn(
@@ -296,7 +303,7 @@ export const UploadFile: React.FC<UploadFileProps> = ({
     // instead of claiming the whole row and pushing sibling content to the far edge
     <Field data-disabled={disabled} className={cn(isTile && 'w-fit', className)}>
       {label && (
-        <FieldLabel required={required} className={cn(locked && 'items-center gap-1.5')}>
+        <FieldLabel id={labelId} required={required} className={cn(locked && 'items-center gap-1.5')}>
           {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
           {label}
         </FieldLabel>

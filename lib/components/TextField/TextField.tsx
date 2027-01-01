@@ -52,6 +52,8 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
     },
     ref,
   ) => {
+    const generatedId = React.useId();
+    const fieldId = id || generatedId;
     const gate = usePermission(permission);
     const { granted, locked, reason } = gate;
     // enable = role ∧ plan ∧ BU: granted but locked renders disabled with the upsell as its tooltip
@@ -234,7 +236,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
       <Field data-disabled={disabled}>
         {label && (
           <NumberFieldLabelRow {...(isNumberType ? { integer, positive, nonZero } : {})}>
-            <FieldLabel required={props.required} className={cn(locked && 'items-center gap-1.5')}>
+            <FieldLabel required={props.required} htmlFor={fieldId} className={cn(locked && 'items-center gap-1.5')}>
               {locked && <PermissionLockIcon reason={reason} className="size-3.5" />}
               {label}
             </FieldLabel>
@@ -253,7 +255,7 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
               ref={assignRef}
               disabled={disabled}
               className={cn(className, startAdornment && 'pl-10')}
-              id={id}
+              id={fieldId}
               {...props}
               style={{ ...style, paddingRight: endPadding }}
               value={displayValue}

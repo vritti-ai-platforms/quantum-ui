@@ -107,6 +107,7 @@ export default defineConfig({
         'components/DateTime': resolve(__dirname, 'lib/components/DateTime/index.ts'),
         'components/ConfirmHost': resolve(__dirname, 'lib/components/ConfirmHost/index.ts'),
         'components/Dialog': resolve(__dirname, 'lib/components/Dialog/index.ts'),
+        'components/Drawer': resolve(__dirname, 'lib/components/Drawer/index.ts'),
         'components/DropdownMenu': resolve(__dirname, 'lib/components/DropdownMenu/index.ts'),
         'components/Empty': resolve(__dirname, 'lib/components/Empty/index.ts'),
         'components/ErrorBoundary': resolve(__dirname, 'lib/components/ErrorBoundary/index.ts'),

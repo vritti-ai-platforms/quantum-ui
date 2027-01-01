@@ -1,11 +1,12 @@
 import { FileClock } from 'lucide-react';
 import { AnimatePresence, motion, type Target, useReducedMotion } from 'motion/react';
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../../../shadcn/shadcnTooltip';
 import { cn } from '../../../shadcn/utils';
+import { useDialog } from '../../hooks/useDialog';
 import { announceLayoutAnimation } from '../../hooks/useMeasuredHeight';
 import { Button } from '../Button';
+import { Drawer } from '../Drawer';
 import { usePermission } from '../PermissionGate';
 import { STEPPER_ANIMATION_MS, type StepProgressMode } from '../StepProgressIndicator/constants';
 import {
@@ -23,11 +24,21 @@ function stepperTransition(reduceMotion: boolean | null): StepTransition {
   return { duration: reduceMotion ? 0 : STEPPER_ANIMATION_MS / 1000, ease: [0.4, 0, 0.2, 1] };
 }
 
+// What everyone did on the page, shown in a drawer over it
+export interface PageHeaderActivity {
+  title: string;
+  description: string;
+  permission?: string;
+  content: React.ReactNode;
+}
+
+const ACTIVITY_DRAWER_PX = 640;
+
 // The header's way to the page's activity: a quiet icon button (a record with a clock — its change history) leading the
 // actions, so the primary action keeps the trailing edge, named by a tooltip. A permission gates it as any button's does:
 // absent without the role, disabled with the lock's reason when the plan or site locks it
-function ActivityLink({ to, permission }: { to: string; permission?: string }) {
-  const navigate = useNavigate();
+function ActivityButton({ title, description, permission, content }: PageHeaderActivity) {
+  const drawer = useDialog();
   const { locked } = usePermission(permission);
   const button = (
     <Button
@@ -36,19 +47,24 @@ function ActivityLink({ to, permission }: { to: string; permission?: string }) {
       aria-label="Activity"
       permission={permission}
       className="text-muted-foreground hover:text-foreground"
-      onClick={() => navigate(to)}
+      onClick={drawer.open}
     >
       <FileClock className="size-4.5" />
     </Button>
   );
   if (locked) return button;
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent>Activity</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>{button}</TooltipTrigger>
+          <TooltipContent>Activity</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+      <Drawer handle={drawer} size={ACTIVITY_DRAWER_PX} icon={FileClock} title={title} description={description}>
+        {content}
+      </Drawer>
+    </>
   );
 }
 
@@ -66,9 +82,8 @@ export interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   titleSlot?: React.ReactNode;
   description?: string;
   actions?: React.ReactNode;
-  // Where the page's feature activity opens; draws an Activity button leading the actions, gated by activityPermission
-  activityTo?: string;
-  activityPermission?: string;
+  // Draws an Activity button leading the actions, which opens the page's activity in a drawer
+  activity?: PageHeaderActivity;
   // A step bar inside the header: expanded under the header row, or collapsed into a row in place of the description
   stepper?: StepProgressStepsProps;
   // Controlled stepper mode; pair with onStepperModeChange
@@ -88,8 +103,7 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
       titleSlot,
       description,
       actions: pageActions,
-      activityTo,
-      activityPermission,
+      activity,
       stepper,
       stepperMode,
       defaultStepperMode = 'expanded',
@@ -100,13 +114,13 @@ export const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
     },
     ref,
   ) => {
-    const { granted: activityGranted } = usePermission(activityPermission);
-    const showActivity = !!activityTo && activityGranted;
+    const { granted: activityGranted } = usePermission(activity?.permission);
+    const shownActivity = activityGranted ? activity : undefined;
     const actions =
-      pageActions || showActivity ? (
+      pageActions || shownActivity ? (
         <>
-          {showActivity && <ActivityLink to={activityTo} permission={activityPermission} />}
-          {showActivity && pageActions && <span aria-hidden className="h-5 w-px shrink-0 bg-border" />}
+          {shownActivity && <ActivityButton {...shownActivity} />}
+          {shownActivity && pageActions && <span aria-hidden className="h-5 w-px shrink-0 bg-border" />}
           {pageActions}
         </>
       ) : undefined;

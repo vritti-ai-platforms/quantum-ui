@@ -25,23 +25,42 @@ interface ApiErrorResponse {
 }
 
 // State
-let accessToken: string | null = null;
-let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-let sessionRecoveryPromise: Promise<boolean> | null = null;
-let csrfToken: string | null = null;
-let csrfFetchPromise: Promise<string | null> | null = null;
+interface SessionState {
+  accessToken: string | null;
+  // When the access token runs out; one set without saying so counts as good until the server refuses it
+  accessTokenExpiresAt: number;
+  refreshTimer: ReturnType<typeof setTimeout> | null;
+  sessionRecoveryPromise: Promise<boolean> | null;
+  csrfToken: string | null;
+  csrfFetchPromise: Promise<string | null> | null;
+}
+
+// Kept on the page, as an app and each micro-frontend it loads carry their own copy of this file: one token and one
+// refresh timer serve them all
+const SESSION_KEY = Symbol.for('@vritti/quantum-ui/session');
+const page = globalThis as { [SESSION_KEY]?: SessionState };
+page[SESSION_KEY] ??= {
+  accessToken: null,
+  accessTokenExpiresAt: Number.POSITIVE_INFINITY,
+  refreshTimer: null,
+  sessionRecoveryPromise: null,
+  csrfToken: null,
+  csrfFetchPromise: null,
+};
+const session = page[SESSION_KEY];
 
 // Token Management
 export const setToken = (token: string): void => {
   if (token && typeof token === 'string') {
-    accessToken = token;
+    session.accessToken = token;
+    session.accessTokenExpiresAt = Number.POSITIVE_INFINITY;
   }
 };
 
-export const getToken = (): string | null => accessToken;
+export const getToken = (): string | null => session.accessToken;
 
 export const clearToken = (): void => {
-  accessToken = null;
+  session.accessToken = null;
   cancelTokenRefresh();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('auth-state-change'));
@@ -51,28 +70,42 @@ export const clearToken = (): void => {
 // CSRF Token Management
 export const setCsrfToken = (token: string): void => {
   if (token && typeof token === 'string') {
-    csrfToken = token;
+    session.csrfToken = token;
   }
 };
 
-export const getCsrfToken = (): string | null => csrfToken;
+export const getCsrfToken = (): string | null => session.csrfToken;
 
 export const clearCsrfToken = (): void => {
-  csrfToken = null;
+  session.csrfToken = null;
 };
 
 // Session Recovery & Refresh
+
+// A token this close to running out is replaced before it is used
+const EXPIRY_MARGIN_MS = 10_000;
+
+// Runs one token request at a time across the browser's tabs. They share the refresh cookie and each refresh replaces it,
+// so a request sent beside another's refresh would carry the cookie that one just used up
+function oneTabAtATime<T>(request: () => Promise<T>): Promise<T> {
+  // Browsers offer locks on secure pages only
+  if (typeof navigator === 'undefined' || !navigator.locks) return request();
+  // Its type wraps the promise it is given in another one
+  return navigator.locks.request('quantum-ui-session', request) as Promise<unknown> as Promise<T>;
+}
 
 // Recovers session from httpOnly cookie
 export async function recoverToken(): Promise<{ success: boolean; expiresIn: number }> {
   const config = getConfig();
 
   try {
-    const response = await Axios.get<{ accessToken: string; expiresIn: number }>(config.auth.tokenEndpoint, {
-      baseURL: config.axios.baseURL,
-      withCredentials: true,
-      timeout: config.axios.timeout,
-    });
+    const response = await oneTabAtATime(() =>
+      Axios.get<{ accessToken: string; expiresIn: number }>(config.auth.tokenEndpoint, {
+        baseURL: config.axios.baseURL,
+        withCredentials: true,
+        timeout: config.axios.timeout,
+      }),
+    );
 
     if (response.data.accessToken) {
       setToken(response.data.accessToken);
@@ -92,20 +125,20 @@ export async function recoverToken(): Promise<{ success: boolean; expiresIn: num
   }
 }
 
-// Auto-recovers session if no token (used by request interceptor)
+// Gets an access token when there is none, or it ran out while the computer slept (used by request interceptor)
 async function recoverTokenIfNeeded(): Promise<boolean> {
   const config = getConfig();
 
   // Skip recovery if disabled
   if (!config.auth.sessionRecoveryEnabled) return true;
 
-  if (accessToken) return true;
+  if (session.accessToken && Date.now() < session.accessTokenExpiresAt - EXPIRY_MARGIN_MS) return true;
 
-  if (sessionRecoveryPromise) {
-    return sessionRecoveryPromise;
+  if (session.sessionRecoveryPromise) {
+    return session.sessionRecoveryPromise;
   }
 
-  sessionRecoveryPromise = (async () => {
+  session.sessionRecoveryPromise = (async () => {
     try {
       const result = await recoverToken();
       if (result.success) {
@@ -116,31 +149,37 @@ async function recoverTokenIfNeeded(): Promise<boolean> {
     } catch {
       return false;
     } finally {
-      sessionRecoveryPromise = null;
+      session.sessionRecoveryPromise = null;
     }
   })();
 
-  return sessionRecoveryPromise;
+  return session.sessionRecoveryPromise;
 }
 
 // Schedules proactive token refresh at 80% of token lifetime
 export function scheduleTokenRefresh(expiresIn: number): void {
   cancelTokenRefresh();
+  session.accessTokenExpiresAt = Date.now() + expiresIn * 1000;
 
   const refreshAt = expiresIn * 0.8 * 1000;
 
-  refreshTimer = setTimeout(async () => {
+  session.refreshTimer = setTimeout(async () => {
     const config = getConfig();
 
     try {
-      const response = await axios.post<{ accessToken: string; expiresIn: number }>(
-        config.auth.refreshEndpoint,
-        {},
-        {
-          baseURL: config.axios.baseURL,
-          withCredentials: true,
-          timeout: config.axios.timeout,
-        },
+      // Public, as it goes by the cookie. The user did not ask for it, so a failure shows nothing
+      const response = await oneTabAtATime(() =>
+        axios.post<{ accessToken: string; expiresIn: number }>(
+          config.auth.refreshEndpoint,
+          {},
+          {
+            baseURL: config.axios.baseURL,
+            withCredentials: true,
+            timeout: config.axios.timeout,
+            public: true,
+            showErrorToast: false,
+          },
+        ),
       );
 
       if (response.data.accessToken) {
@@ -154,17 +193,17 @@ export function scheduleTokenRefresh(expiresIn: number): void {
 }
 
 export function cancelTokenRefresh(): void {
-  if (refreshTimer) {
-    clearTimeout(refreshTimer);
-    refreshTimer = null;
+  if (session.refreshTimer) {
+    clearTimeout(session.refreshTimer);
+    session.refreshTimer = null;
   }
 }
 
 // CSRF Token Fetching
 async function fetchCsrfToken(): Promise<string | null> {
-  if (csrfFetchPromise) return csrfFetchPromise;
+  if (session.csrfFetchPromise) return session.csrfFetchPromise;
 
-  csrfFetchPromise = (async () => {
+  session.csrfFetchPromise = (async () => {
     try {
       const config = getConfig();
       if (!config.csrf.enabled) return null;
@@ -184,11 +223,11 @@ async function fetchCsrfToken(): Promise<string | null> {
     } catch {
       return null;
     } finally {
-      csrfFetchPromise = null;
+      session.csrfFetchPromise = null;
     }
   })();
 
-  return csrfFetchPromise;
+  return session.csrfFetchPromise;
 }
 
 // Axios Instance & Interceptors
